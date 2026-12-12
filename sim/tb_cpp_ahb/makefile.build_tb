@@ -1,0 +1,75 @@
+###############################################################################
+# Stage 3: Build the C++ testbench and link against the verilated model
+###############################################################################
+TOP            ?= scr1_top_ahb
+VERILATOR_SRC  ?= $(shell verilator --getenv VERILATOR_ROOT)/include
+
+OBJ_DIR        ?= obj/
+EXE_DIR        ?= build/
+TARGET         ?= test.x
+
+# Shared testbench sources (logger, elf_load, state_dump, trace_logger, main)
+COMMON_DIR     ?= ../tb_cpp_common
+
+# Spike reference model (in-process lockstep verification)
+SPIKE_HOME     ?= $(HOME)/Work/TOOLS/spike
+
+# Additional include directories (local dir wins over the shared one)
+INCLUDE_PATH   ?=
+INCLUDE_PATH   += ./
+INCLUDE_PATH   += $(COMMON_DIR)
+INCLUDE_PATH   += ./verilated
+INCLUDE_PATH   += $(VERILATOR_SRC)
+INCLUDE_PATH   += $(VERILATOR_SRC)/vltstd
+INCLUDE_PATH   += $(SPIKE_HOME)/include
+
+# Testbench config defines (match the RTL configuration):
+#   add -DTB_NO_IPIC for configs without SCR1_IPIC_EN
+#   add -DTB_NO_DBG  for configs without SCR1_DBG_EN
+TB_DEFINES     ?=
+
+# Flags
+CFLAGS         ?= -O2 -std=gnu++17
+CFLAGS         += -DVM_TRACE=1
+CFLAGS         += $(TB_DEFINES)
+CFLAGS         += $(patsubst %,-I%,$(INCLUDE_PATH))
+CFLAGS         += $(EXTRA_CFLAGS)
+# Header dependency tracking
+CFLAGS         += -MMD -MP
+
+LDFLAGS        ?= -O2
+
+# Verilated model archives (built by makefile.build_verilated)
+MODEL_LIBS      = ./verilated/libV$(TOP).a
+MODEL_LIBS     += ./verilated/V$(TOP)__ALL.a
+MODEL_LIBS     += ./verilated/libverilated.a
+
+SPIKE_LIBS      = -L$(SPIKE_HOME)/lib -Wl,-rpath,$(SPIKE_HOME)/lib                   -lriscv -lfesvr -ldisasm -lsoftfloat
+
+LIBS            = $(MODEL_LIBS) -lelf $(SPIKE_LIBS)
+
+# SRC / Object list (local + shared)
+VPATH          := .:$(COMMON_DIR)
+SRC            := $(wildcard ./*.cpp) $(wildcard $(COMMON_DIR)/*.cpp)
+OBJ            := $(addprefix $(OBJ_DIR),$(patsubst %.cpp,%.o,$(notdir $(SRC))))
+
+###############################################################################
+# Rules
+###############################################################################
+.PHONY: all clean
+
+all: $(EXE_DIR)$(TARGET)
+
+$(OBJ_DIR) $(EXE_DIR):
+	mkdir -p $@
+
+-include $(OBJ:.o=.d)
+
+$(OBJ_DIR)%.o: %.cpp | $(OBJ_DIR)
+	g++ $(CFLAGS) -c $< -o $@
+
+$(EXE_DIR)$(TARGET): $(OBJ) | $(EXE_DIR)
+	g++ $(LDFLAGS) $(OBJ) -o $@ $(LIBS)
+
+clean:
+	rm -rf $(OBJ_DIR) $(EXE_DIR)

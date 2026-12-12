@@ -1,16 +1,17 @@
 // ============================================================
 // File    : scr1_tb_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Common testbench package: virtual interface types, shared
-// decoders and the global verdict counters (SCR1_RESULT). All
-// compile-time configuration lives in scr1_cfg_pkg; UVM classes
-// live in the local packages (scr1_seq_pkg / scr1_agent_pkg /
-// scr1_env_pkg / scr1_test_pkg). Transaction flow: sequence
-// passes the vector path -> driver loads + releases reset ->
-// monitor observes (console MMIO + exit PC + a0) -> scoreboard.
-// Details: dv/uvm/README.md.
+// Common testbench package: virtual interface types, shared decoders
+// and the global verdict counters (SCR1_RESULT).
+// - compile-time configuration lives in scr1_cfg_pkg
+// - UVM classes live in the local packages (scr1_seq_pkg /
+//   scr1_agent_pkg / scr1_env_pkg / scr1_test_pkg)
+// Transaction flow: sequence passes the vector path -> driver loads +
+// releases reset -> monitor observes (console MMIO + exit PC + a0) ->
+// scoreboard.
 // ============================================================
 `ifndef SCR1_TB_PKG_SV
 `define SCR1_TB_PKG_SV
@@ -45,10 +46,10 @@ package scr1_tb_pkg;
   // shared memory-model handle (null until the agent builds it)
   scr1_mem_model g_mem_model = null;
 
-  // Commit record (RVFI-lite, milestone 2): one per retired
-  // instruction / trap event; the DUT side fills it from the
-  // scr1_commit_probe bus, the reference side (CSV / Spike DPI)
-  // produces the same layout. Types come from scr1_cfg_pkg.
+  // Commit record (RVFI-lite): one per retired instruction / trap event;
+  // the DUT side fills it from the scr1_commit_probe bus, the reference
+  // side (CSV / Spike DPI) produces the same layout. Types come from
+  // scr1_cfg_pkg.
   typedef struct packed {
     bit          valid;
     bit          trap;             // exception/IRQ entry event
@@ -65,7 +66,7 @@ package scr1_tb_pkg;
     bit          mem_valid;        // mem_addr/mem_wdata are meaningful
     xlen_word_t  mem_addr;
     xlen_word_t  mem_wdata;
-    // CSR side of the retiring instruction (M7 live RAL predict), captured
+    // CSR side of the retiring instruction (live RAL predict), captured
     // in the retire cycle (EXU asserts the request bus with instret)
     bit          csr_r_req;        // exu2csr_r_req (CSR read performed)
     bit          csr_w_req;        // exu2csr_w_req (CSR write strobe)
@@ -75,12 +76,12 @@ package scr1_tb_pkg;
     csr_data_t   csr_rs1;          // mprf2exu_rs1_data (rs1 operand)
   } scr1_commit_s;
 
-  // CSR transaction type (M7): the CSR access decoded into an
-  // abstract READ / WRITE / ATOMIC_RW operation, derived from the
-  // retiring instruction (NOT carried on the probe bus). Gating
-  // follows the RISC-V spec and scr1_pipe_exu.sv: CSRRW/I always
-  // writes, reads iff rd != x0; CSRRS/C(I) writes iff the rs1/uimm
-  // FIELD != 0 (register number, NOT the rs1 value), always reads.
+  // CSR transaction type: the CSR access decoded into an abstract READ /
+  // WRITE / ATOMIC_RW operation, derived from the retiring instruction
+  // (NOT carried on the probe bus). Gating follows the RISC-V spec and
+  // scr1_pipe_exu.sv: CSRRW/I always writes, reads iff rd != x0; CSRRS/C(I)
+  // writes iff the rs1/uimm FIELD != 0 (register number, NOT the rs1 value),
+  // always reads.
   typedef enum bit [1:0] {
     CSR_TXN_NONE      = 2'b00,  // not a CSR access (or invalid)
     CSR_TXN_READ      = 2'b01,
@@ -118,10 +119,10 @@ package scr1_tb_pkg;
     endcase
   endfunction : scr1_csr_txn_name
 
-  // CSR instruction decode (M7): one entry point for everything the
-  // scoreboard needs from the retiring SYSTEM instruction - no
-  // scattered field slicing. Reuses scr1_csr_txn_e (NO duplicate
-  // enum; csr_access_e of scr1_csr_ral_pkg is the RAL adapter API).
+  // CSR instruction decode: one entry point for everything the scoreboard
+  // needs from the retiring SYSTEM instruction - no scattered field slicing.
+  // Reuses scr1_csr_txn_e (NO duplicate enum; csr_access_e of
+  // scr1_csr_ral_pkg is the RAL adapter API).
   typedef struct packed {
     bit            valid;      // SYSTEM opcode with a CSR funct3
     csr_addr_t     addr;       // CSR index (instr[31:20])
@@ -151,24 +152,23 @@ package scr1_tb_pkg;
     return d;
   endfunction : scr1_csr_dec
 
-  // Global verdict counters (milestone-1 simplification; feeds
-  // the SCR1_RESULT line of scr1_base_test)
+  // Global verdict counters (feeds the SCR1_RESULT line of scr1_base_test)
   int unsigned g_item_id       = 0;
   int unsigned g_runs_checked  = 0;
   int unsigned g_runs_passed   = 0;
   int unsigned g_runs_failed   = 0;
   int unsigned g_console_chars = 0;
-  // commit-stream differential counters (milestone 2)
+  // commit-stream differential counters
   int unsigned g_diff_checked    = 0;
   int unsigned g_diff_matched    = 0;
   int unsigned g_diff_mismatches = 0;
   int unsigned g_diff_skipped    = 0;  // filtered (IRQ traps/timing CSRs/MMIO)
   int unsigned g_diff_traps      = 0;  // precise-exception traps compared
-  // CSR RAL mirror counters (milestone 3)
+  // CSR RAL mirror counters
   int unsigned g_csr_checked     = 0;
   int unsigned g_csr_mismatches  = 0;
-  int unsigned g_csr_live        = 0;  // live CSR events golden-checked (m7)
-  // cross-model CSR diff counters (2B: DUT vs the live Spike golden state)
+  int unsigned g_csr_live        = 0;  // live CSR events golden-checked
+  // cross-model CSR diff counters (DUT vs the live golden state)
   int unsigned g_csr_diff_checked    = 0;
   int unsigned g_csr_diff_mismatches = 0;
 

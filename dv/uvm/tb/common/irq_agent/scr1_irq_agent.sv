@@ -1,13 +1,14 @@
 // ============================================================
 // File    : scr1_irq_agent.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// SCR1 IRQ agent (donor: ibex irq_request_agent) - single owner
-// of the core interrupt-pin TB stimulus: plain sequencer typedef;
-// driver = the ONLY driver of the scr1_irq_if stimulus lines;
-// monitor = one item per core-pin transition. Details:
-// dv/uvm/README.md (milestone 6).
+// SCR1 IRQ agent (donor: ibex irq_request_agent) - single owner of
+// the core interrupt-pin TB stimulus:
+// - plain sequencer typedef (ibex pattern)
+// - driver: the ONLY driver of the scr1_irq_if stimulus lines
+// - monitor: one item per core-pin transition
 // ============================================================
   class scr1_irq_agent extends uvm_agent;
     `uvm_component_utils(scr1_irq_agent)

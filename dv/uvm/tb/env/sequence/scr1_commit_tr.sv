@@ -1,12 +1,12 @@
 // ============================================================
 // File    : scr1_commit_tr.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Commit transaction (milestone 2): carries one scr1_commit_s
-// record from the DUT monitor (or the reference model) to the
-// differential scoreboard. The payload struct lives in
-// scr1_tb_pkg.
+// Commit transaction: carries one scr1_commit_s record from the DUT
+// monitor (or the reference model) to the differential scoreboard.
+// The payload struct lives in scr1_tb_pkg.
 // ============================================================
   class scr1_commit_tr extends uvm_sequence_item;
 

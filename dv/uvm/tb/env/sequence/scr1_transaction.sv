@@ -1,14 +1,18 @@
 // ============================================================
 // File    : scr1_transaction.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Program-run transaction: one item = one "load vector, reset,
-// run to completion" cycle. prog_path = test vector (.hex,
-// objcopy -O verilog, $readmemh'd while reset is LOW);
-// timeout_cycles = per-run watchdog. Observed results (monitor,
-// exit event): run_done/exit_a0 (EXIT_PC reached; a0==0 -> PASS
-// convention), console (SCR1_SIM_PRINT_ADDR chars), csr snapshot.
+// Program-run transaction: one item = one "load vector, reset, run to
+// completion" cycle.
+// - prog_path: test vector (.hex, objcopy -O verilog, $readmemh'd
+//   while reset is LOW)
+// - timeout_cycles: per-run watchdog
+// Observed results (monitor, exit event):
+// - run_done/exit_a0 (EXIT_PC reached; a0 == 0 -> PASS convention)
+// - console (SCR1_SIM_PRINT_ADDR chars)
+// - csr snapshot
 // ============================================================
   class scr1_transaction extends uvm_sequence_item;
 

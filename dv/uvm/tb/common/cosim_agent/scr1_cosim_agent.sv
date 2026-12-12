@@ -1,15 +1,16 @@
 // ============================================================
 // File    : scr1_cosim_agent.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Cosim agent (ibex ibex_cosim_agent pattern): cfg + reference
-// backends + own commit monitor + scoreboard; PASSIVE (the ref
-// model never drives the core, no driver/sequencer). Streams:
-// mon.ap -> scb.commit_imp; run_export -> scb.run_imp (both via
-// `uvm_analysis_imp_decl - verified working on 5.053 stack).
-// Details: dv/uvm/README.md (cosim sections).
+// backends + own commit monitor + scoreboard; PASSIVE (ref model
+// never drives the core - no driver/sequencer). Streams:
+//   mon.ap      -> scb.commit_imp
+//   run_export  -> scb.run_imp
 // ============================================================
+
   class scr1_cosim_agent extends uvm_agent;
     `uvm_component_utils(scr1_cosim_agent)
 

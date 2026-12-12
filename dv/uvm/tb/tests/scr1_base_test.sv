@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_base_test.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Abstract base test: builds the environment, runs the
-// test-specific sequence (body_seq), drains the pipeline and
-// emits the final SCR1_RESULT verdict through the UVM report
-// macros only (uvm_info on PASS / uvm_error on FAIL, UVM_NONE so
-// the Makefile grep always sees it); on failure the report
-// summary is forced in final_phase so the triage table is kept.
+// Abstract base test: builds the environment, runs the test-specific
+// sequence (body_seq), drains the pipeline and emits the final
+// SCR1_RESULT verdict through the UVM report macros only (uvm_info on
+// PASS / uvm_error on FAIL, UVM_NONE so the Makefile grep always
+// sees it); on failure the report summary is forced in final_phase so
+// the triage table is kept.
 // ============================================================
 
   virtual class scr1_base_test extends uvm_test;

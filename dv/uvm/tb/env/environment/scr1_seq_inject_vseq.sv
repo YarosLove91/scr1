@@ -1,19 +1,21 @@
 // ============================================================
 // File    : scr1_seq_inject_vseq.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Demo vseq for SEQUENCE-driven memory ERROR injection (mem-agent
 // side channel): forks the normal program run against a
-// scr1_mem_err_seq on p_sequencer.mem_sqr - hresp ERROR is armed
-// at runtime by a SEQUENCE, not by +AGENT_DMEM_ERROR_ADDR.
+// scr1_mem_err_seq on p_sequencer.mem_sqr - hresp ERROR is armed at
+// runtime by a SEQUENCE, not by +AGENT_DMEM_ERROR_ADDR.
 // Default target: the console word address (PRINT_ADDR 0xF0000000,
 // normally OKAY); arming ERROR there faults the program's console
 // stores (store access fault, mcause=7), and a vector with a trap
-// handler (sw_directed/scr1_seq_inject.S) skips them and exits
-// a0=0 - the exact effect of AGENT_DMEM_ERROR_ADDR=f0000000,
-// produced by a sequence. Requires MEM_AGENT=1; the bus FSM is
-// never blocked (the driver pulls items in a separate process).
+// handler (sw_directed/scr1_seq_inject.S) skips them and exits a0=0 -
+// the exact effect of AGENT_DMEM_ERROR_ADDR=f0000000, produced by a
+// sequence.
+// Requires MEM_AGENT=1; the bus FSM is never blocked (the driver
+// pulls items in a separate process).
 // ============================================================
   class scr1_seq_inject_vseq extends scr1_base_vseq;
     `uvm_object_utils(scr1_seq_inject_vseq)

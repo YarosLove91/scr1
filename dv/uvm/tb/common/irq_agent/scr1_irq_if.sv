@@ -1,20 +1,22 @@
 // ============================================================
 // File    : scr1_irq_if.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Interrupt interface of the SCR1 IRQ agent (donor: ibex irq_if -
-// stimulus lines + driver_cb/monitor_cb + wait_clks). TWO legal
-// sources OR into the core pins: the agent stimulus (ext_lines/
-// soft_irq; ONLY driver = IRQ driver via driver_cb) and the
-// device-register mirror (dev_*: scr1_mem_model registers the
-// PROGRAM writes over AHB at EXT_IRQ_ADDR/SOFT_IRQ_ADDR; ONLY
-// driver = mem agent, assigned in scr1_tb_top). The OR is a
-// continuous assign - exactly one procedural driver per signal
-// (MULTIDRIVEN rule). The harness absorbs
-// the IPIC geometry (non-IPIC builds take bit 0). Clocking:
-// scr1_ahb_mem_if house style (driver out #0, monitor #1step).
-// NB: NO initial block - every variable has exactly one source.
+// stimulus lines + driver_cb/monitor_cb + wait_clks).
+// Two legal sources OR into the core pins:
+// - agent stimulus (ext_lines/soft_irq); ONLY driver = IRQ driver
+//   via driver_cb
+// - device-register mirror (dev_*): scr1_mem_model registers PROGRAM
+//   writes over AHB at EXT_IRQ_ADDR/SOFT_IRQ_ADDR; ONLY driver =
+//   mem agent, assigned in scr1_tb_top
+// The OR is a continuous assign - exactly one procedural driver per
+// signal (MULTIDRIVEN rule). The harness absorbs the IPIC geometry
+// (non-IPIC builds take bit 0). Clocking: scr1_ahb_mem_if house style
+// (driver out #0, monitor #1step).
+// NO initial block - every variable has exactly one source.
 // ============================================================
 interface scr1_irq_if (
   input logic clk,

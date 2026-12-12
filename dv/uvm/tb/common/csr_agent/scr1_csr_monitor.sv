@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_csr_monitor.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // CSR agent monitor (donor: ibex rvfi_monitor). Samples the bound
-// commit interface (scr1_commit_if mon_cb, race-free #1step) and
-// publishes only the CSR-relevant retires (trap / MRET /
-// csr_r|w_req) - exactly the scr1_csr_scoreboard.on_commit
-// predicate, so the filtered stream is semantically identical to
-// the full one (irq_stress: ~139 of ~300k retires). Read-only.
+// commit interface (scr1_commit_if mon_cb, #1step) and publishes only
+// the CSR-relevant retires (trap / MRET / csr_r|w_req) - exactly the
+// scr1_csr_scoreboard.on_commit predicate, so the filtered stream is
+// semantically identical to the full one (irq_stress: ~139 of ~300k
+// retires). Read-only.
 // ============================================================
   class scr1_csr_monitor extends uvm_monitor;
     `uvm_component_utils(scr1_csr_monitor)

@@ -1,17 +1,18 @@
 // ============================================================
 // File    : scr1_cfg_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Compile-time configuration package (head of the dependency
-// chain). Each knob has TWO channels: the default literal in the
-// `else branch below, or a Makefile override
-// (+define+SCR1_CFG_<NAME>=<value>, passed only for knobs
-// explicitly set on the command line). DUT geometry comes from
-// scr1_arch_description.svh; addresses follow the SCR1 tb
-// convention (EXIT_PC = program termination marker, PRINT_ADDR =
-// console MMIO, one char per store). Single source of the env
-// types/constants: dv/uvm/README.md ("Типизация представления").
+// Compile-time configuration package (head of the dependency chain).
+// Each knob has TWO channels:
+// - default literal in the `else branch below
+// - Makefile override (+define+SCR1_CFG_<NAME>=<value>, passed only for
+//   knobs explicitly set on the command line)
+// DUT geometry comes from scr1_arch_description.svh; addresses follow
+// the SCR1 tb convention (EXIT_PC = program termination marker,
+// PRINT_ADDR = console MMIO, one char per store).
+// Single source of the env types/constants.
 // ============================================================
 `ifndef SCR1_CFG_PKG_SV
 `define SCR1_CFG_PKG_SV
@@ -46,8 +47,8 @@ package scr1_cfg_pkg;
   localparam xlen_word_t PRINT_ADDR = 32'hF000_0000;
   localparam xlen_word_t RST_VECTOR = 32'h0000_0200;  // SCR1_ARCH_RST_VECTOR
 
-  // simulation devices of the SCR1 tb convention (mirrored by the stage-B
-  // memory agent); full 32-bit address equality, as in the legacy decode
+  // simulation devices of the SCR1 tb convention (mirrored by the memory
+  // agent); full 32-bit address equality, as in the legacy decode
   localparam xlen_word_t EXT_IRQ_ADDR  = 32'hF000_0100;  // SCR1_SIM_EXT_IRQ_ADDR
   localparam xlen_word_t SOFT_IRQ_ADDR = 32'hF000_0200;  // SCR1_SIM_SOFT_IRQ_ADDR
   localparam int unsigned IRQ_LINES_NUM = 16;             // SCR1_IRQ_LINES_NUM
@@ -143,7 +144,7 @@ package scr1_cfg_pkg;
   localparam logic        HRESP_OKAY    = 1'b0;
   localparam logic        HRESP_ERROR   = 1'b1;
 
-  // ISA string for the in-process Spike (2B); matches the scr1-spike-verif flow
+  // ISA string for the in-process Spike; matches the scr1-spike-verif flow
   localparam string SPIKE_ISA = "rv32imc_zicsr_zifencei";
 
   // MMIO regions for the diff filters: loads from these ranges are
@@ -169,7 +170,7 @@ package scr1_cfg_pkg;
   localparam csr_data_t MTVEC_RST_VAL     = 32'h0000_01C0;  // default trap vec
   localparam csr_data_t MCOUNTEN_RST_VAL  = MCOUNTEN_MASK;  // CY|IR enabled
   // mstatus reset (mirror of SCR1_CSR_MSTATUS_*_RST_VAL): MPP=11|MPIE=1|MIE=0;
-  // Spike resets MPIE=0 - the 2B golden state is calibrated to this value
+  // Spike resets MPIE=0 - the Spike golden state is calibrated to this value
   localparam csr_data_t MSTATUS_RST_VAL   = 32'h0000_1880;
 
   // CSR addresses (single source for the RAL map, scoreboard class

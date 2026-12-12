@@ -1,16 +1,19 @@
 // ============================================================
 // File    : scr1_csr_agent.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // CSR agent (ibex ibex_cosim_agent form): CSR golden-model checker
-// layer - the M3/M7 scoreboard plus its OWN commit monitor (ibex
-// rvfi_monitor pattern) and run_export; PASSIVE (checker never
-// drives the core, no driver/sequencer). Streams: mon.ap ->
-// scb.commit_imp (CSR-relevant events only); run_export ->
-// scb.analysis_export (the scoreboard is a uvm_subscriber for the
-// run-end snapshot). scb fetches the RAL model ("reg_top_model")
-// from config_db itself. Details: dv/uvm/README.md (M3/M7).
+// layer:
+// - CSR scoreboard (RAL mirror + live tracking)
+// - own commit monitor (ibex rvfi_monitor pattern) + run_export
+// - PASSIVE (checker never drives the core, no driver/sequencer)
+// Streams:
+//   mon.ap      -> scb.commit_imp   (CSR-relevant events only)
+//   run_export  -> scb.analysis_export (scoreboard is a uvm_subscriber
+//                                        for the run-end snapshot)
+// scb fetches the RAL model ("reg_top_model") from config_db itself.
 // ============================================================
   class scr1_csr_agent extends uvm_agent;
     `uvm_component_utils(scr1_csr_agent)

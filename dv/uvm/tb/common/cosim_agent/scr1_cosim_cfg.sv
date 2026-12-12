@@ -1,20 +1,23 @@
 // ============================================================
 // File    : scr1_cosim_cfg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Cosim agent configuration object (ibex core_ibex_cosim_cfg
-// pattern). Backend plusargs: +SPIKE_HEX -> COSIM_SPIKE (wins),
-// +REF_CSV -> COSIM_CSV, neither -> COSIM_NONE (agent inert).
-// Fields are per-build constants but stay cfg-driven for the DPI
-// init (ibex init_cosim); defaults: dv/uvm/README.md, 2B section.
+// Cosim agent cfg (ibex core_ibex_cosim_cfg pattern).
+// Backend plusargs: +SPIKE_HEX -> COSIM_SPIKE (wins), +REF_CSV ->
+// COSIM_CSV, neither -> COSIM_NONE (agent inert).
+// Fields are per-build constants but cfg-driven for the C++ engine
+// init (ibex init_cosim). The cfg is also the single source of the
+// compare constants: push_cpp_constants() hands all masks/windows/
+// calibrations from scr1_cfg_pkg to C++ (nothing is duplicated there).
 // ============================================================
 
   // Reference-model backend selection
   typedef enum bit [1:0] {
     COSIM_NONE  = 2'b00,  // no reference configured: agent inert
-    COSIM_SPIKE = 2'b01,  // 2B: in-process Spike via DPI-C
-    COSIM_CSV   = 2'b10   // 2A: offline replay of a Spike CSV log
+    COSIM_SPIKE = 2'b01,  // Spike in-process via DPI-C
+    COSIM_CSV   = 2'b10   // offline CSV replay
   } scr1_cosim_mode_e;
 
   class scr1_cosim_cfg extends uvm_object;
@@ -60,5 +63,33 @@
         default:     return "none";
       endcase
     endfunction : mode_name
+
+    // Push SV-owned constants (scr1_cfg_pkg single source) into the
+    // C++ engine; called by the scoreboard before scr1_cosim_init
+    function void push_cpp_constants();
+      // filters: exit marker, IRQ-trap bit, MMIO regions, opcodes,
+      // golden trap-detection CSRs, MRET word (golden suppresses its
+      // CSR event - DUT mret bypasses the CSR bus)
+      scr1_cosim_set_filter_consts(EXIT_PC, MCAUSE_IRQ_BIT,
+          MMIO_SIM_BASE, MMIO_TIMER_BASE, MMIO_REGION_MASK,
+          int'(OPCODE_LOAD), int'(OPCODE_SYSTEM),
+          int'(CSR_MEPC), int'(CSR_MCAUSE), OPCODE_MRET);
+      // rd-value timing filter: counter CSR addresses
+      scr1_cosim_set_counter_csrs(int'(CSR_MCYCLE),
+          int'(CSR_MINSTRET),
+          int'(CSR_MCYCLEH), int'(CSR_MINSTRETH),
+          int'(CSR_CYCLE), int'(CSR_TIME),
+          int'(CSR_INSTRET),
+          int'(CSR_CYCLEH), int'(CSR_TIMEH),
+          int'(CSR_INSTRETH));
+      // phase B exit include list: addr/mask pairs, canonical order
+      // (masks neutralize documented legal WARL/model divergences)
+      scr1_cosim_set_exit_csrs(int'(CSR_MSTATUS),  MSTATUS_CMP_MASK,
+                               int'(CSR_MIE),      MIE_MASK,
+                               int'(CSR_MTVEC),    MTVEC_CMP_MASK,
+                               int'(CSR_MSCRATCH), CSR_MASK_FULL,
+                               int'(CSR_MEPC),     MEPC_MASK,
+                               int'(CSR_MCAUSE),   MCAUSE_MASK);
+    endfunction : push_cpp_constants
 
   endclass : scr1_cosim_cfg

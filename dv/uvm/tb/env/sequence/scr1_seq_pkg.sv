@@ -1,12 +1,12 @@
 // ============================================================
 // File    : scr1_seq_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Sequence package: sequence item (scr1_transaction), base
-// sequence and the stimulus library (run-program). Depends on
-// scr1_cfg_pkg / scr1_tb_pkg only - the agent package imports
-// this one.
+// Sequence package: sequence item (scr1_transaction), base sequence,
+// stimulus library (run-program). Depends on scr1_cfg_pkg /
+// scr1_tb_pkg only - the agent package imports this one.
 // ============================================================
 `ifndef SCR1_SEQ_PKG_SV
 `define SCR1_SEQ_PKG_SV

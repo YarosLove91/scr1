@@ -1,10 +1,11 @@
 // ============================================================
 // File    : scr1_vsequencer.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Virtual sequencer (Sunburst Design pattern): holds handles to
-// the real agent sequencers so a virtual sequence can coordinate
+// Virtual sequencer (Sunburst Design pattern): holds handles to the
+// real agent sequencers so a virtual sequence can coordinate
 // cross-agent scenarios; it generates no items itself. Wired in
 // scr1_env.connect_phase.
 // ============================================================

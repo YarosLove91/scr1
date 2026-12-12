@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_irq_single_seq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Single-pulse IRQ scenario (pair vector sim/tests/irq_ext):
-// after the vseq alignment the program gets ext_delay cycles to
-// install its handler and enable MEIE+MIE, the ext mask is
-// asserted for ext_width, then after soft_delay the soft line is
-// asserted for soft_width. Timing defaults: scr1_irq_cfg_pkg,
-// overridden by the +IRQ_* plusargs. README.md (milestone 6).
+// Single-pulse IRQ scenario (paired with sim/tests/irq_ext):
+// after vseq alignment the program gets ext_delay cycles to install
+// its handler and enable MEIE+MIE; the ext mask is asserted for
+// ext_width; then after soft_delay the soft line is asserted for
+// soft_width. Timing defaults: scr1_irq_cfg_pkg, overridden by the
+// +IRQ_* plusargs.
 // ============================================================
   class scr1_irq_single_seq extends scr1_irq_base_seq;
     `uvm_object_utils(scr1_irq_single_seq)

@@ -1,19 +1,21 @@
 // ============================================================
 // File    : scr1_ahb_mem_if.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// AHB interface of the reactive memory agent (stage B,
-// MEM_AGENT=1; donor: ibex_mem_intf). Two independent slave
-// channels (imem/dmem) plus the simulation-device IRQ register
-// mirror (PROGRAM-driven source; scr1_tb_top feeds it into
-// scr1_irq_if, OR-ed with the IRQ agent stimulus). Directions are
-// agent-centric; hready is a memory OUTPUT (no hready input from
-// the core on this bus). Delays/injection (+AGENT_*) live in the
-// driver - the interface carries only the signals the legacy
-// scr1_memory_tb_ahb consumed. Clocking: scr1_if style (drv_cb
-// inputs #1step / outputs #0, mon_cb all #1step); rst_n assigned
-// from scr1_if.rst_n_req in scr1_tb_top.
+// AHB interface of the reactive memory agent (MEM_AGENT=1; donor:
+// ibex_mem_intf).
+// - two independent slave channels (imem/dmem)
+// - simulation-device IRQ register mirror (PROGRAM-driven source;
+//   scr1_tb_top feeds it into scr1_irq_if, OR-ed with the IRQ agent
+//   stimulus)
+// Directions are agent-centric; hready is a memory OUTPUT (no hready
+// input from the core on this bus). Delays/injection (+AGENT_*) live
+// in the driver - the interface carries only the signals the legacy
+// scr1_memory_tb_ahb consumed. Clocking: scr1_if style (drv_cb inputs
+// #1step / outputs #0, mon_cb all #1step); rst_n assigned from
+// scr1_if.rst_n_req in scr1_tb_top.
 // ============================================================
 interface scr1_ahb_mem_if (
   input logic clk
@@ -48,7 +50,7 @@ interface scr1_ahb_mem_if (
   ahb_data_t            irq_lines;   // device word; scr1_tb_top narrows to irq_lines_t
   logic                 soft_irq;
 
-  // NB: NO initial block - every signal has exactly one driver (the agent
+  // NO initial block - every signal has exactly one driver (the agent
   // driver via drv_cb, rst_n via the assign from scr1_tb_top). An initial
   // write competes with the clocking drive (MULTIDRIVEN merge) and the
   // driven values stop reaching the DUT.
@@ -75,7 +77,7 @@ interface scr1_ahb_mem_if (
            soft_irq;
   endclocking : drv_cb
 
-  // ---- monitor clocking block: everything sampled race-free ----
+  // ---- monitor clocking block: race-free sampling ----
   clocking mon_cb @(posedge clk);
     default input #1step;
     input rst_n,

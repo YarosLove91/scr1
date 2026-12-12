@@ -1,19 +1,20 @@
 // ============================================================
 // File    : scr1_csr_scoreboard.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// CSR RAL scoreboard: milestone 3 (run-exit snapshot checks) +
-// milestone 7 (LIVE frontdoor-style predict on the commit stream).
-// Live path: decode the CSR instruction independently of the DUT,
-// compute the golden new value through the per-CSR WARL legalizer
-// (SCR1 truth), check write presence/data and the read data;
-// trap/MRET hardware updates bypass the exu2csr bus, so the mirror
-// re-syncs from the commit records. Run-end path: COMPARE the DUT
-// exit snapshot against the live-built mirror (catches the "write
-// reached the mux but not the flop" class), then the legacy
-// constants/invariants. Verdict via g_csr_* in scr1_tb_pkg.
-// Details: dv/uvm/README.md (milestones 3, 7).
+// CSR RAL scoreboard: run-exit snapshot checks + LIVE frontdoor-style
+// predict on the commit stream.
+// - Live path: decode the CSR instruction independently of the DUT,
+//   compute the golden new value through the per-CSR WARL legalizer
+//   (SCR1 truth), check write presence/data and read data; trap/MRET
+//   hardware updates bypass the exu2csr bus, so the mirror re-syncs
+//   from the commit records.
+// - Run-end path: COMPARE the DUT exit snapshot against the live-built
+//   mirror (catches the "write reached the mux but not the flop" class),
+//   then the legacy constants/invariants.
+// Verdict via g_csr_* in scr1_tb_pkg.
 // ============================================================
   class scr1_csr_scoreboard extends uvm_subscriber #(scr1_transaction);
     `uvm_component_utils(scr1_csr_scoreboard)
@@ -299,7 +300,7 @@
       snapshot_pairs(tr.csr, snap);
       live_mm_before = g_csr_mismatches;
 
-      // 1. LIVE-mirror comparison (M7): the snapshot must equal the mirror
+      // 1. LIVE-mirror comparison: the snapshot must equal the mirror
       //    built from golden semantics. Skipped: counters (lo halves tick
       //    every retire, hi halves take the lo-overflow carry - mcycle.hex
       //    provokes it by design; counter WRITES stay golden-checked live,
@@ -322,8 +323,8 @@
                        "snapshot (see errors above)"}, tr.id), UVM_LOW)
       end
 
-      // 2. predict the snapshot into RAL + shadow (M3: truthful report
-      //    dump, feeds the constant checks)
+      // 2. predict the snapshot into RAL + shadow (truthful report dump,
+      //    feeds the constant checks)
       shadow = snap;
       foreach (snap[addr]) begin
         r = find_reg(addr);

@@ -1,19 +1,21 @@
 // ============================================================
 // File    : scr1_fcov_if.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Functional coverage interface (lowRISC ibex fcov pattern):
-// coverage lives in an RTL-side interface sampling the
-// commit/pipeline signals, NOT in UVM classes (class-scope
-// covergroups are unsupported by the host simulator;
-// interface-scope are). Covergroups: uarch_cg (retire category x
-// stall cross), insn_cg (ISA fields), exc_cg (mcause EC/IRQ),
-// irq_cg / irq_line_cg (serviced ext IRQ line masks). Collected
-// with COV=1 (--coverage-user); report via the simulator's
+// Functional coverage interface (lowRISC ibex fcov pattern): coverage
+// lives in an RTL-side interface sampling the commit/pipeline signals,
+// NOT in UVM classes (class-scope covergroups are unsupported by the
+// host simulator; interface-scope are). Covergroups:
+// - uarch_cg: retire category x stall cross
+// - insn_cg: ISA fields
+// - exc_cg: mcause EC/IRQ
+// - irq_cg / irq_line_cg: serviced ext IRQ line masks
+// Collected with COV=1 (--coverage-user); report via the simulator's
 // coverage tool - see the 'run' recipe in dv/uvm/Makefile.
-// NB: never start a comment line with the simulator vendor word -
-// it is parsed as a lint meta-comment (BADVLTPRAGMA).
+// NB: never start a comment line with the simulator vendor word - it is
+// parsed as a lint meta-comment (BADVLTPRAGMA).
 // ============================================================
 `timescale 1ns/1ps
 

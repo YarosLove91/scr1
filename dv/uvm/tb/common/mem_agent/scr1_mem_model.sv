@@ -1,22 +1,24 @@
 // ============================================================
 // File    : scr1_mem_model.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Memory + simulation-device model of the reactive AHB memory
-// agent (stage B, MEM_AGENT=1). Compiled into its own
-// scr1_mem_model_pkg BEFORE the RTL; the harness consumes the
-// singleton global scr1_tb_pkg::g_mem_model (a class handle
-// crosses the module boundary through a package global - the
-// g_load_path transport pattern).
+// Memory + simulation-device model of the reactive AHB memory agent
+// (MEM_AGENT=1). Compiled into scr1_mem_model_pkg BEFORE the RTL;
+// the harness consumes the singleton global
+// scr1_tb_pkg::g_mem_model (class handle crosses the module boundary
+// through a package global - g_load_path transport pattern).
 // Contents (device semantics mirror src/tb/scr1_memory_tb_ahb.sv):
-// 1 MB byte array wrapping at 1 MB, $readmemh-equivalent
-// verilog-hex parser (@addr = BYTE addresses), peek32/poke32
-// backdoor, console/EXT_IRQ/SOFT_IRQ device registers (stores
-// IGNORE byte enables), RAM helpers with byte enables.
-// Intentional stage-B deviation: dmem outside the known windows
-// is UNMAPPED -> hresp ERROR (closes the EC5/EC7 bins); the
-// legacy tb wrapped into the array and answered OKAY (BUG-003).
+// - 1 MB byte array wrapping at 1 MB
+// - $readmemh-equivalent verilog-hex parser (@addr = BYTE addresses)
+// - peek32/poke32 backdoor
+// - console/EXT_IRQ/SOFT_IRQ device registers (stores IGNORE byte
+//   enables)
+// - RAM helpers with byte enables
+// Intentional deviation: dmem outside the known windows is UNMAPPED
+// -> hresp ERROR (closes the EC5/EC7 bins); the legacy tb wrapped
+// into the array and answered OKAY (BUG-003).
 // ============================================================
   class scr1_mem_model extends uvm_object;
     `uvm_object_utils(scr1_mem_model)

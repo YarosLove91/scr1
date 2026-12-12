@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_csr_blocks.svh
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// RAL reg_blocks of the SCR1 M-mode CSR subset (milestone 3):
-// scr1_csr_sm_block (trap setup/handling + info + mcounten),
-// scr1_csr_cnt_block (RV32 counter halves), scr1_csr_top_block
-// (single model, two submaps, create_map n_bytes=XLEN/8).
-// Structure follows rv_csr_uvm_ral_unloader/src/csr; addresses
-// per scr1/src/includes/scr1_csr.svh.
+// RAL reg_blocks of the SCR1 M-mode CSR subset:
+// - scr1_csr_sm_block:  trap setup/handling + info + mcounten
+// - scr1_csr_cnt_block: RV32 counter halves
+// - scr1_csr_top_block: single model, two submaps, n_bytes=XLEN/8
+// Structure follows rv_csr_uvm_ral_unloader/src/csr; addresses per
+// scr1/src/includes/scr1_csr.svh.
 // ============================================================
 
 class scr1_csr_sm_block extends uvm_reg_block;

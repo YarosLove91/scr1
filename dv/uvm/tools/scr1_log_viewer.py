@@ -2,20 +2,21 @@
 # ============================================================
 # File    : scr1_log_viewer.py
 # Author  : M.YarosLove <yoruk91@gmail.com>
-# Project : UVM verification environment for the SCR1 core (Verilator)
+# Project : UVM verification environment for the SCR1 core
+#           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 # ------------------------------------------------------------
-# Viewer for the structured XML logs produced by the env report
-# server (tb/env/environment/scr1_report_server.sv, +SCR1_XML_LOG=<path>), after
-# "Applications of Custom UVM Report Servers", G. McGregor,
+# Viewer for the structured XML logs produced by the env report server
+# (tb/env/environment/scr1_report_server.sv, +SCR1_XML_LOG=<path>),
+# after "Applications of Custom UVM Report Servers", G. McGregor,
 # SNUG 2013 (sections 7, 8, 16).
 #
-# All message meta-data (verbosity/severity/file/line/id/time/
-# context) is stored in the XML log, so the visible format and
-# the filters are chosen at view time - no re-simulation needed:
-#   - collapse to UVM_LOW/UVM_NONE for the high-level test flow,
-#     expand to UVM_HIGH/UVM_DEBUG for details;
-#   - filter by severity, message id, component or source file;
-#   - reformat messages with a ${...} template on the fly.
+# All message meta-data (verbosity/severity/file/line/id/time/context)
+# is stored in the XML log, so the visible format and the filters are
+# chosen at view time - no re-simulation needed:
+# - collapse to UVM_LOW/UVM_NONE for the high-level test flow, expand
+#   to UVM_HIGH/UVM_DEBUG for details
+# - filter by severity, message id, component or source file
+# - reformat messages with a ${...} template on the fly
 #
 # Usage:
 #   GUI : python3 tools/scr1_log_viewer.py logs/scr1_log.xml
@@ -24,8 +25,8 @@
 #             [--verbosity UVM_LOW] [--severity UVM_ERROR] \
 #             [--id ID] [--context COMP] [--file SRC] [--format FMT]
 #
-# The CLI mode is headless (no tkinter required) and suits CI
-# summaries / log checkers; the GUI mode needs python3-tk.
+# The CLI mode is headless (no tkinter required) and suits CI summaries
+# / log checkers; the GUI mode needs python3-tk.
 # ============================================================
 
 import argparse
@@ -62,9 +63,9 @@ def verbosity_str(value):
 
 
 def load_log(path):
-    """Parse the XML log into a list of message dicts (DOM style,
-    like the paper). A log truncated by an aborted simulation is
-    recovered by cutting back to the last complete </msg>."""
+    """Parse the XML log into a list of message dicts (DOM style, like
+    the paper). A log truncated by an aborted simulation is recovered
+    by cutting back to the last complete </msg>."""
     try:
         root = ET.parse(path).getroot()
     except ET.ParseError:
@@ -96,8 +97,8 @@ def render(m, fmt):
 
 def filter_msgs(msgs, verbosity=None, severity=None, msg_id=None,
                 context=None, src_file=None):
-    """Verbosity filter keeps levels <= the selected one (UVM_LOW
-    shows UVM_NONE + UVM_LOW); the rest are exact matches."""
+    """Verbosity filter keeps levels <= the selected one (UVM_LOW shows
+    UVM_NONE + UVM_LOW); the rest are exact matches."""
     limit = UVM_VERBOSITIES.get(verbosity) if verbosity else None
     out = []
     for m in msgs:

@@ -1,13 +1,14 @@
 // ============================================================
 // File    : scr1_mem_agent_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Reactive AHB memory agent package (stage B, MEM_AGENT=1).
-// Chain: scr1_tb_pkg (model + vif + g_mem_model) ->
-// scr1_mem_agent_pkg -> scr1_env_pkg. The scoreboard is included
-// BEFORE the agent (the agent declares the handle) and is OWNED
-// by it (the ibex_cosim_agent cohesion pattern).
+// Reactive AHB memory agent package (MEM_AGENT=1).
+// Compile chain: scr1_tb_pkg (model + vif + g_mem_model) ->
+// scr1_mem_agent_pkg -> scr1_env_pkg.
+// The scoreboard is included BEFORE the agent (the agent declares the
+// handle) and is OWNED by it (ibex_cosim_agent cohesion pattern).
 // ============================================================
 `ifndef SCR1_MEM_AGENT_PKG_SV
 `define SCR1_MEM_AGENT_PKG_SV

@@ -1,10 +1,12 @@
 // ============================================================
 // File    : scr1_agent.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Agent: sequencer + driver + monitor (active by default).
 // ============================================================
+
   class scr1_agent extends uvm_agent;
     `uvm_component_utils(scr1_agent)
 

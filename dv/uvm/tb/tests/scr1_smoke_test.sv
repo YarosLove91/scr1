@@ -1,14 +1,14 @@
 // ============================================================
 // File    : scr1_smoke_test.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Smoke test: the sequence passes the vector path to the driver;
-// the driver loads it, releases the reset and waits for the exit
-// PC; monitor/scoreboard check a0 == 0 (the SCR1 pass/fail
-// convention). Vector: +SCR1_TEST_HEX=<path> or the Makefile
-// SW_TEST build (default DEFAULT_TEST_HEX); NUM_RUNS repetitions
-// of the same vector.
+// Smoke test: the sequence passes the vector path to the driver; the
+// driver loads it, releases reset and waits for the exit PC;
+// monitor/scoreboard check a0 == 0 (SCR1 pass/fail convention).
+// Vector: +SCR1_TEST_HEX=<path> or the Makefile SW_TEST build
+// (default DEFAULT_TEST_HEX); NUM_RUNS repetitions of the same vector.
 // ============================================================
 
   class scr1_smoke_test extends scr1_start_reset;
@@ -26,8 +26,8 @@
         hex_path = DEFAULT_TEST_HEX;
       end
 
-      // virtual sequence on the virtual sequencer: the scenario
-      // wrapper starts the real scr1_run_prog_seq on the agent sqr
+      // virtual sequence on the virtual sequencer: the scenario wrapper
+      // starts the real scr1_run_prog_seq on the agent sqr
       vseq = scr1_run_prog_vseq::type_id::create("vseq");
       repeat (NUM_RUNS) begin
         vseq.prog_paths.push_back(hex_path);

@@ -1,21 +1,21 @@
 // ============================================================
 // File    : scr1_seq_inject_test.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Demo test for SEQUENCE-driven memory ERROR injection: runs the
 // paired directed vector (sw_directed/scr1_seq_inject.S - console
-// stores + trap handler) while scr1_seq_inject_vseq arms hresp
-// ERROR on the console word address THROUGH A SEQUENCE on the
-// memory agent's injection sequencer (MEM_AGENT=1).
+// stores + trap handler) while scr1_seq_inject_vseq arms hresp ERROR
+// on the console word address THROUGH A SEQUENCE on the memory
+// agent's injection sequencer (MEM_AGENT=1).
 //
 //   make -C dv/fuzz seq_inject CROSS_PREFIX=<...>
 //
-// Expected: the console stores fault (mcause=7, TRAP commits in
-// the log), the handler skips them, exit a0=0 -> PASS - the exact
-// effect of +AGENT_DMEM_ERROR_ADDR=f0000000 via a sequence.
-// Overrides: +SEQ_INJECT_ADDR / +SEQ_INJECT_COUNT /
-// +SEQ_INJECT_IMEM=1.
+// Expected: the console stores fault (mcause=7, TRAP commits in the
+// log), the handler skips them, exit a0=0 -> PASS - the exact effect
+// of +AGENT_DMEM_ERROR_ADDR=f0000000 via a sequence.
+// Overrides: +SEQ_INJECT_ADDR / +SEQ_INJECT_COUNT / +SEQ_INJECT_IMEM=1.
 // ============================================================
   class scr1_seq_inject_test extends scr1_start_reset;
     `uvm_component_utils(scr1_seq_inject_test)

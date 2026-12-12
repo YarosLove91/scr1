@@ -1,11 +1,11 @@
 // ============================================================
 // File    : scr1_test_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Test package: base test and the test library. Dependency
-// chain: scr1_env_pkg -> scr1_test_pkg (imported by
-// scr1_tb_top).
+// Test package: base test and the test library.
+// Compile chain: scr1_env_pkg -> scr1_test_pkg (imported by scr1_tb_top).
 // ============================================================
 `ifndef SCR1_TEST_PKG_SV
 `define SCR1_TEST_PKG_SV

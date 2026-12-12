@@ -1,27 +1,29 @@
 // ============================================================
 // File    : scr1_cosim_scoreboard.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Cosim scoreboard inside the cosim agent (ibex
-// ibex_cosim_scoreboard pattern). Phase A: pull-lockstep of the
-// DUT commit stream vs the reference backend (2B Spike DPI / 2A
-// CSV / none = inert), comparing pc/instr/GPR writeback (+mepc/
-// mcause on traps); phase B: run-exit CSR cross-check vs the live
-// golden state. Skip filters and the CSR-diff value semantics are
-// documented at the code; exit-mask legal divergences at the
-// on_run_end call site. Verdict counters g_diff_*/g_csr_diff_*
-// live in scr1_tb_pkg. Details: dv/uvm/README.md (milestones
-// 2A/2B, 7).
+// ibex_cosim_scoreboard pattern, PUSH model):
+// - comparison lives in the C++ engine (scr1_cosim_dpi.cc: step ->
+//   event bitmask + ibex get_error flow)
+// - this class pushes DUT commits / run-exit snapshots into the engine
+//   and turns the results into UVM messages with the proven IDs and
+//   formats (bodies and SCR1_RESULT/SUMMARY lines byte-identical to
+//   the legacy SV engine)
+// - verdict counters g_diff_*/g_csr_diff_* live in scr1_tb_pkg,
+//   synced from C++ after every push
 // ============================================================
+
   class scr1_cosim_scoreboard extends uvm_scoreboard;
     `uvm_component_utils(scr1_cosim_scoreboard)
 
     // agent configuration (published by scr1_env via uvm_config_db)
     scr1_cosim_cfg cfg;
 
-    // reference backend, built in build_phase (null = COSIM_NONE: inert)
-    scr1_ref_model ref_m;
+    // C++ engine initialized (0 = COSIM_NONE or init refused: inert)
+    protected bit active;
 
     // TLM entries (`uvm_analysis_imp_decl in scr1_cosim_agent_pkg):
     // commit_imp - phase A (own monitor); run_imp - phase B (env run_export)
@@ -32,6 +34,7 @@
       super.new(name, parent);
       commit_imp = new("commit_imp", this);
       run_imp    = new("run_imp", this);
+      active     = 1'b0;
     endfunction : new
 
     virtual function void write_run(scr1_transaction tr);
@@ -39,6 +42,7 @@
     endfunction : write_run
 
     virtual function void build_phase(uvm_phase phase);
+      int rc;
       super.build_phase(phase);
       if (!uvm_config_db#(scr1_cosim_cfg)::get(this, "", "cosim_cfg", cfg)) begin
         `uvm_fatal({get_type_name(), ".NOCFG"},
@@ -52,259 +56,253 @@
                     cfg.start_pc, cfg.mtvec_reset, cfg.mstatus_reset), UVM_LOW)
       // backend selection: the agent owns its golden model (ibex pattern)
       case (cfg.mode)
-`ifdef SCR1_SPIKE_COSIM
         COSIM_SPIKE: begin
-          ref_m = scr1_ref_spike::type_id::create("ref_m", this);
-          `uvm_info({get_type_name(), ".REF"},
-              $sformatf("reference model: in-process Spike DPI, vector %s",
-                        cfg.hex_path), UVM_LOW)
+          if (cfg.hex_path == "") begin
+            `uvm_fatal({get_type_name(), ".NOHEX"},
+                {"COSIM_SPIKE selected but the agent cfg carries no hex_path ",
+                 "(+SPIKE_HEX=<path> plusarg missing?)"})
+          end
         end
-`endif
         COSIM_CSV: begin
-          ref_m = scr1_ref_csv::type_id::create("ref_m", this);
-          `uvm_info({get_type_name(), ".REF"},
-              $sformatf("reference model: CSV replay %s", cfg.csv_path), UVM_LOW)
+          if (cfg.csv_path == "") begin
+            `uvm_fatal({get_type_name(), ".NOCSV"},
+                {"COSIM_CSV selected but the agent cfg carries no csv_path ",
+                 "(+REF_CSV=<path> plusarg missing?)"})
+          end
         end
         default: begin
           // COSIM_NONE: inert, differential checks disabled
-          ref_m = null;
-        end
-      endcase
-      // the child ref model builds AFTER this function: it consumes cfg
-      if (ref_m != null) ref_m.cfg = cfg;
-    endfunction : build_phase
-
-    // ---- filter helpers -------------------------------------------------
-    protected function bit is_counter_csr_read(raw_opcode_t instr);
-      opcode_t    opcode;
-      csr_addr_t  csr;
-      opcode = opcode_t'(instr);
-      csr    = csr_addr_t'(instr >> 20);
-      if (opcode != OPCODE_SYSTEM) return 1'b0;
-      // counter CSRs: mcycle/minstret B00/B02 (+h B80/B82),
-      // cycle/time/instret C00/C01/C02 (+h C80..C82) - timing by nature
-      case (csr)
-        CSR_MCYCLE, CSR_MINSTRET, CSR_MCYCLEH, CSR_MINSTRETH,
-        CSR_CYCLE,  CSR_TIME,     CSR_INSTRET,
-        CSR_CYCLEH, CSR_TIMEH,    CSR_INSTRETH: return 1'b1;
-        default: return 1'b0;
-      endcase
-    endfunction : is_counter_csr_read
-
-    // page-granular MMIO match via the named cfg mask (MMIO_REGION_MASK)
-    protected function bit is_mmio_addr(xlen_word_t addr);
-      xlen_word_t region;
-      region = addr & MMIO_REGION_MASK;
-      return (region == (MMIO_SIM_BASE & MMIO_REGION_MASK)) ||
-             (region == (MMIO_TIMER_BASE & MMIO_REGION_MASK));
-    endfunction : is_mmio_addr
-
-    // retiring load with an MMIO address hint?
-    protected function bit is_mmio_load(scr1_commit_s c);
-      opcode_t opcode;
-      opcode = opcode_t'(c.instr);
-      return (opcode == OPCODE_LOAD) && c.mem_valid &&
-             is_mmio_addr(c.mem_addr);
-    endfunction : is_mmio_load
-
-    // ---- main comparison (phase A, per DUT commit) -----------------------
-    virtual function void write_commit(scr1_commit_tr tr);
-      scr1_commit_s d, r;
-      string bad;
-      bit    irq_trap;
-
-      if (ref_m == null) return;  // compare disabled (no ref configured)
-
-      // DUT-only traps: IRQ devices (timer/IPIC/soft) are not modeled by
-      // the refs; 2A CSV replay produces no trap records at all
-      irq_trap = ((tr.c.mcause & MCAUSE_IRQ_BIT) != 0);
-      if (tr.c.trap && (irq_trap || !ref_m.supports_traps())) begin
-        g_diff_skipped++;
-        `uvm_info({get_type_name(), ".SKIP_TRAP"},
-            $sformatf("trap commit skipped (%s): pc=0x%08h mcause=0x%08h",
-                      irq_trap ? "IRQ, devices not modeled"
-                               : "ref model without trap records",
-                      tr.c.pc, tr.c.mcause), UVM_HIGH)
-        return;
-      end
-
-      d = tr.c;
-      if (!ref_m.get_next(r)) begin
-        // golden stream ends at the first EXIT_PC commit; post-exit spin
-        // (j .) commits until the driver retires the run are benign
-        if (d.pc == EXIT_PC) begin
-          g_diff_skipped++;
-          `uvm_info({get_type_name(), ".EXIT_SPIN"},
-              "post-exit spin commit at 0xF8 skipped (golden stream complete)",
-              UVM_HIGH)
           return;
         end
-        g_diff_mismatches++;
+      endcase
+      // constants flow: scr1_cfg_pkg (single source) -> C++ engine
+      cfg.push_cpp_constants();
+      rc = scr1_cosim_init(int'(cfg.mode), cfg.hex_path, cfg.csv_path,
+                           cfg.isa, cfg.start_pc, cfg.mtvec_reset,
+                           cfg.mstatus_reset);
+      if (rc != 0) begin
+        if (cfg.mode == COSIM_CSV) begin
+          `uvm_fatal({get_type_name(), ".OPEN"},
+              $sformatf("cannot open REF_CSV file %s", cfg.csv_path))
+        end
+        `uvm_fatal({get_type_name(), ".INIT"},
+            $sformatf("cosim engine init failed for mode=%s (%s)",
+                      cfg.mode_name(), cfg.hex_path))
+      end
+      active = 1'b1;
+      case (cfg.mode)
+        COSIM_SPIKE: begin
+          `uvm_info({get_type_name(), ".REF"},
+              $sformatf("reference model: in-process Spike DPI, vector %s",
+                        cfg.hex_path), UVM_LOW)
+          `uvm_info({get_type_name(), ".INIT"},
+              $sformatf({"in-process Spike ready: %s isa=%s pc=0x%0h mtvec=0x%0h ",
+                         "mstatus=0x%0h (SCR1-calibrated reset state)"},
+                        cfg.hex_path, cfg.isa, cfg.start_pc, cfg.mtvec_reset,
+                        cfg.mstatus_reset), UVM_LOW)
+        end
+        COSIM_CSV: begin
+          `uvm_info({get_type_name(), ".REF"},
+              $sformatf("reference model: CSV replay %s", cfg.csv_path), UVM_LOW)
+          report_csv_load();
+        end
+        default: ;
+      endcase
+    endfunction : build_phase
+
+    // CSV loader diagnostics: parse warnings first, then LOADED
+    // (legacy scr1_ref_csv build_phase order)
+    protected function void report_csv_load();
+      int n;
+      n = scr1_cosim_get_num_parse_warnings();
+      for (int i = 0; i < n; i++) begin
+        `uvm_warning({get_type_name(), ".PARSE"},
+            $sformatf("cannot parse CSV line: %s",
+                      scr1_cosim_get_parse_warning(i)))
+      end
+      `uvm_info({get_type_name(), ".REF_LOADED"},
+          $sformatf("%0d golden commits from %s (parse errors: %0d)",
+              scr1_cosim_get_counter(SCR1_COSIM_CNT_CSV_LOADED), cfg.csv_path,
+              scr1_cosim_get_counter(SCR1_COSIM_CNT_CSV_PARSE_ERR)), UVM_LOW)
+    endfunction : report_csv_load
+
+    // ---- verdict counter sync (C++ engine -> scr1_tb_pkg globals) ----
+    protected function void sync_counters();
+      g_diff_checked        = scr1_cosim_get_counter(SCR1_COSIM_CNT_DIFF_CHECKED);
+      g_diff_matched        = scr1_cosim_get_counter(SCR1_COSIM_CNT_DIFF_MATCHED);
+      g_diff_mismatches     = scr1_cosim_get_counter(SCR1_COSIM_CNT_DIFF_MISMATCH);
+      g_diff_skipped        = scr1_cosim_get_counter(SCR1_COSIM_CNT_DIFF_SKIPPED);
+      g_diff_traps          = scr1_cosim_get_counter(SCR1_COSIM_CNT_DIFF_TRAPS);
+      g_csr_diff_checked    = scr1_cosim_get_counter(SCR1_COSIM_CNT_CSR_DIFF_CHK);
+      g_csr_diff_mismatches = scr1_cosim_get_counter(SCR1_COSIM_CNT_CSR_DIFF_MM);
+    endfunction : sync_counters
+
+    // ---- main comparison (phase A, per DUT commit) -----------------------
+    // push model: the C++ engine compares and classifies; this side
+    // re-emits the legacy messages from the event bitmask + error queue
+    virtual function void write_commit(scr1_commit_tr tr);
+      int ev;
+      if (!active) return;  // compare disabled (no engine configured)
+      ev = scr1_cosim_step(int'(tr.c.trap), tr.c.mcause, tr.c.pc,
+                           tr.c.instr, int'(tr.c.rd_wr),
+                           int'(tr.c.rd_addr), tr.c.rd_data,
+                           int'(tr.c.mem_valid), tr.c.mem_addr,
+                           int'(tr.c.csr_w_req),
+                           int'(tr.c.csr_addr));
+      sync_counters();
+
+      // DUT-only traps: IRQ devices (timer/IPIC/soft) are not modeled by
+      // the refs; CSV replay produces no trap records at all
+      if (ev & SCR1_COSIM_EV_SKIP_TRAP_IRQ) begin
+        `uvm_info({get_type_name(), ".SKIP_TRAP"},
+            $sformatf("trap commit skipped (%s): pc=0x%08h mcause=0x%08h",
+                      "IRQ, devices not modeled", tr.c.pc, tr.c.mcause),
+            UVM_HIGH)
+        return;
+      end
+      if (ev & SCR1_COSIM_EV_SKIP_TRAP_NOSUP) begin
+        `uvm_info({get_type_name(), ".SKIP_TRAP"},
+            $sformatf("trap commit skipped (%s): pc=0x%08h mcause=0x%08h",
+                      "ref model without trap records", tr.c.pc, tr.c.mcause),
+            UVM_HIGH)
+        return;
+      end
+      // golden stream ends at the first EXIT_PC commit; post-exit spin
+      // (j .) commits until the driver retires the run are benign
+      if (ev & SCR1_COSIM_EV_SKIP_EXIT_SPIN) begin
+        `uvm_info({get_type_name(), ".EXIT_SPIN"},
+            "post-exit spin commit at 0xF8 skipped (golden stream complete)",
+            UVM_HIGH)
+        return;
+      end
+      if (ev & SCR1_COSIM_EV_REF_EMPTY) begin
         `uvm_error({get_type_name(), ".REF_EMPTY"},
             $sformatf("reference exhausted, DUT commit has no golden pair: %s",
                       tr.convert2string()))
         return;
       end
-
-      bad = "";
-      if (d.trap) begin
-        // trap alignment (2B): compare mepc+mcause only; DUT instr is the
-        // FFFFFFFF marker (golden carries the faulting opcode)
-        g_diff_traps++;
-        if (!r.trap) begin
-          bad = {bad, $sformatf(
-              " trap[dut=EXC(mcause=0x%08h) ref=NORMAL - golden did not trap]",
-              d.mcause)};
-          if (d.pc !== r.pc)
-            bad = {bad, $sformatf(" pc[dut=0x%08h ref=0x%08h]", d.pc, r.pc)};
-        end else begin
-          if (d.pc !== r.pc)
-            bad = {bad, $sformatf(" mepc[dut=0x%08h ref=0x%08h]", d.pc, r.pc)};
-          if (d.mcause !== r.mcause)
-            bad = {bad, $sformatf(" mcause[dut=0x%08h ref=0x%08h]",
-                                  d.mcause, r.mcause)};
-        end
-      end else begin
-        if (r.trap)
-          bad = {bad, $sformatf(
-              " trap[dut=NORMAL ref=EXC(mcause=0x%08h) - DUT missed the trap]",
-              r.mcause)};
-        if (d.pc !== r.pc)
-          bad = {bad, $sformatf(" pc[dut=0x%08h ref=0x%08h]", d.pc, r.pc)};
-        if (d.instr !== r.instr)
-          bad = {bad, $sformatf(" instr[dut=0x%08h ref=0x%08h]", d.instr, r.instr)};
-        if (d.rd_wr !== r.rd_wr) begin
-          bad = {bad, $sformatf(" rd_wr[dut=%0b ref=%0b]", d.rd_wr, r.rd_wr)};
-        end else if (d.rd_wr) begin
-          if (d.rd_addr !== r.rd_addr)
-            bad = {bad, $sformatf(" rd[dut=x%0d ref=x%0d]", d.rd_addr, r.rd_addr)};
-          // value filters (timing/device dependent sources)
-          if (is_counter_csr_read(d.instr) || is_mmio_load(d)) begin
-            g_diff_skipped++;
-            `uvm_info({get_type_name(), ".SKIP_VAL"},
-                $sformatf("rd value filter (%s): %s",
-                    is_counter_csr_read(d.instr) ? "counter CSR" : "MMIO load",
-                    tr.convert2string()), UVM_HIGH)
-          end else if (d.rd_data !== r.rd_data) begin
-            bad = {bad, $sformatf(" rd_data[dut=0x%08h ref=0x%08h x%0d]",
-                                  d.rd_data, r.rd_data, d.rd_addr)};
-          end
-        end
-        // ---- CSR write event (phase A): presence + address only. Values
-        // diverge by design: DUT csr_w_data is the bus OPERAND (pipe_csr
-        // applies WRITE/SET/CLEAR), golden is the RESULT - value checking
-        // is the M7 live mirror's and phase B's job. Trap steps carry no
-        // golden event; MRET mstatus update bypasses the CSR bus. ----
-        if (!r.trap && (d.csr_w_req || r.csr_w_req)) begin
-          g_csr_diff_checked++;
-          if (d.csr_w_req !== r.csr_w_req) begin
-            csr_diff_err($sformatf(
-                "csr_w_req[dut=%0b ref=%0b] csr_addr[dut=0x%03h ref=0x%03h]",
-                d.csr_w_req, r.csr_w_req, d.csr_addr, r.csr_addr), tr);
-          end else if (d.csr_addr !== r.csr_addr) begin
-            csr_diff_err($sformatf("csr_addr[dut=0x%03h ref=0x%03h]",
-                                   d.csr_addr, r.csr_addr), tr);
-          end
-        end
+      // rd value filters (timing/device dependent sources)
+      if (ev & SCR1_COSIM_EV_SKIP_VAL_CTR) begin
+        `uvm_info({get_type_name(), ".SKIP_VAL"},
+            $sformatf("rd value filter (%s): %s", "counter CSR",
+                      tr.convert2string()), UVM_HIGH)
       end
-
-      g_diff_checked++;
-      if (bad == "") begin
-        g_diff_matched++;
+      if (ev & SCR1_COSIM_EV_SKIP_VAL_MMIO) begin
+        `uvm_info({get_type_name(), ".SKIP_VAL"},
+            $sformatf("rd value filter (%s): %s", "MMIO load",
+                      tr.convert2string()), UVM_HIGH)
+      end
+      if (ev & SCR1_COSIM_EV_MATCHED) begin
         `uvm_info({get_type_name(), ".MATCHED"}, tr.convert2string(), UVM_HIGH)
-      end else begin
-        g_diff_mismatches++;
-        if (g_diff_mismatches <= SCB_MAX_LOG) begin
-          `uvm_error({get_type_name(), ".MISMATCH"},
-              $sformatf("commit #%0d mismatch:%s | dut: %s", g_diff_checked, bad,
-                        tr.convert2string()))
-        end else if (g_diff_mismatches == SCB_MAX_LOG + 1) begin
-          `uvm_error({get_type_name(), ".LOG_LIMIT"},
-              $sformatf("detailed mismatch log capped at %0d messages, further mismatches counted only",
-                        SCB_MAX_LOG))
-        end
       end
+      report_step_errors(tr);
     endfunction : write_commit
 
-    // ---- CSR_DIFF error (phase A), detailed log capped like MISMATCH ----
-    protected function void csr_diff_err(string what, scr1_commit_tr tr);
-      g_csr_diff_mismatches++;
-      if (g_csr_diff_mismatches <= SCB_MAX_LOG) begin
-        `uvm_error({get_type_name(), ".CSR_DIFF"},
-            $sformatf("CSR write event mismatch: %s | dut: %s",
-                      what, tr.convert2string()))
-      end else if (g_csr_diff_mismatches == SCB_MAX_LOG + 1) begin
-        `uvm_error({get_type_name(), ".CSR_DIFF_LIMIT"},
-            $sformatf({"detailed CSR diff log capped at %0d messages, ",
-                       "further mismatches counted only"}, SCB_MAX_LOG))
+    // ---- error-queue drain (ibex get_cosim_error_str flow): queue holds
+    // this commit's CSR_DIFF/MISMATCH strings in emission order; detailed
+    // log capped at SCB_MAX_LOG like the legacy engine ----
+    protected function void report_step_errors(scr1_commit_tr tr);
+      int    n;
+      int    kind;
+      string s;
+      n = scr1_cosim_get_num_errors();
+      for (int i = 0; i < n; i++) begin
+        kind = scr1_cosim_get_error_kind(i);
+        s    = scr1_cosim_get_error(i);
+        case (kind)
+          SCR1_COSIM_ERR_CSR_DIFF: begin
+            if (g_csr_diff_mismatches <= SCB_MAX_LOG) begin
+              `uvm_error({get_type_name(), ".CSR_DIFF"},
+                  $sformatf("%s | dut: %s", s, tr.convert2string()))
+            end else if (g_csr_diff_mismatches == SCB_MAX_LOG + 1) begin
+              `uvm_error({get_type_name(), ".CSR_DIFF_LIMIT"},
+                  $sformatf({"detailed CSR diff log capped at %0d messages, ",
+                             "further mismatches counted only"}, SCB_MAX_LOG))
+            end
+          end
+          SCR1_COSIM_ERR_MISMATCH: begin
+            if (g_diff_mismatches <= SCB_MAX_LOG) begin
+              `uvm_error({get_type_name(), ".MISMATCH"},
+                  $sformatf("%s | dut: %s", s, tr.convert2string()))
+            end else if (g_diff_mismatches == SCB_MAX_LOG + 1) begin
+              `uvm_error({get_type_name(), ".LOG_LIMIT"},
+                  $sformatf({"detailed mismatch log capped at %0d messages, ",
+                             "further mismatches counted only"}, SCB_MAX_LOG))
+            end
+          end
+          default: ;  // step() queues no other kinds
+        endcase
       end
-    endfunction : csr_diff_err
+      if (n > 0) scr1_cosim_clear_errors();
+    endfunction : report_step_errors
 
-    // ---- RUN-EXIT CSR CROSS-CHECK (phase B, 2B only) ---------------------
-    // Inert without a ref model or without live CSR state (2A CSV).
+    // ---- RUN-EXIT CSR CROSS-CHECK (phase B, Spike backend only) ----------
+    // Inert without live-CSR golden state (CSV replay): engine reports
+    // EXIT_UNSUPPORTED and the skip note stays byte-identical.
+    // INCLUDE list and masks of legal WARL/model divergences are pushed
+    // from scr1_cfg_pkg via scr1_cosim_cfg.push_cpp_constants
+    // (justification comments live there).
     virtual function void on_run_end(scr1_transaction tr);
-      if (ref_m == null) return;
-      if (!ref_m.supports_csr_read()) begin
+      int ev;
+      if (!active) return;
+      ev = scr1_cosim_run_end(tr.id, tr.csr.mstatus, tr.csr.mie, tr.csr.mtvec,
+                              tr.csr.mscratch, tr.csr.mepc, tr.csr.mcause);
+      sync_counters();
+      if (ev & SCR1_COSIM_EV_EXIT_UNSUP) begin
         `uvm_info({get_type_name(), ".CSR_EXIT_DIFF"},
             $sformatf({"run %0d: ref model %s has no CSR read API - ",
                        "exit cross-check skipped"},
-                      tr.id, ref_m.model_name()), UVM_HIGH)
-        return;
+                      tr.id, scr1_cosim_model_name()), UVM_HIGH)
       end
-      // INCLUDE list; masks neutralize known-legal WARL/model divergences
-      // (README 2B section):
-      //   mstatus 0x1888 - MIE|MPIE|MPP only (no S/U bits on SCR1; Spike
-      //     M-only legalizes MPP to 11 like the SCR1 hardwiring);
-      //   mie 0x0888 - MSIE|MTIE|MEIE only;
-      //   mtvec 0xFFC1 - SCR1 BASE is 64B-granular (Spike 4B), MODE 1 bit;
-      //   mepc ~(2**MEPC_PAD-1) - both sides hard-zero low align bits;
-      //   mcause 0x8000_000F - SCR1 ec is a 4-bit WARL truncation of the
-      //     wider Spike ec (e46329b finding);
-      //   mscratch - full RW both sides, complete compare.
-      // Excluded: counters B00/B02/B80/B82 (free-running timing), mip 0x344
-      //   (DUT device lines vs none in Spike), mcounten 0x7E0 (SCR1 custom,
-      //   Spike get_csr throws), misa 0x301 + F11-F14 (model constants;
-      //   checked vs SCR1 truth by M3/M7 RAL), mtval 0x343 (trap-value
-      //   semantics differ; live-tracked by M7 vs DUT truth).
-      check_exit_csr(tr, CSR_MSTATUS,  tr.csr.mstatus,  MSTATUS_CMP_MASK);
-      check_exit_csr(tr, CSR_MIE,      tr.csr.mie,      MIE_MASK);
-      check_exit_csr(tr, CSR_MTVEC,    tr.csr.mtvec,    MTVEC_CMP_MASK);
-      check_exit_csr(tr, CSR_MSCRATCH, tr.csr.mscratch, CSR_MASK_FULL);
-      check_exit_csr(tr, CSR_MEPC,     tr.csr.mepc,     MEPC_MASK);
-      check_exit_csr(tr, CSR_MCAUSE,   tr.csr.mcause,   MCAUSE_MASK);
+      report_run_end_errors();
     endfunction : on_run_end
 
-    protected function void check_exit_csr(scr1_transaction tr, csr_addr_t a,
-                                           csr_data_t dut_v, csr_data_t mask);
-      csr_data_t ref_v;
-      if (!ref_m.get_csr_value(a, ref_v)) begin
-        `uvm_info({get_type_name(), ".CSR_EXIT_DIFF"},
-            $sformatf("run %0d: CSR 0x%03h not readable in %s - skipped",
-                      tr.id, a, ref_m.model_name()), UVM_LOW)
-        return;
+    // exit-phase queue: complete message strings from the engine
+    protected function void report_run_end_errors();
+      int    n;
+      int    kind;
+      string s;
+      n = scr1_cosim_get_num_errors();
+      for (int i = 0; i < n; i++) begin
+        kind = scr1_cosim_get_error_kind(i);
+        s    = scr1_cosim_get_error(i);
+        case (kind)
+          SCR1_COSIM_ERR_EXIT_INFO: begin
+            `uvm_info({get_type_name(), ".CSR_EXIT_DIFF"}, s, UVM_LOW)
+          end
+          SCR1_COSIM_ERR_EXIT_DIFF: begin
+            `uvm_error({get_type_name(), ".CSR_EXIT_DIFF"}, s)
+          end
+          default: ;  // run_end() queues no other kinds
+        endcase
       end
-      g_csr_diff_checked++;
-      if ((dut_v & mask) !== (ref_v & mask)) begin
-        g_csr_diff_mismatches++;
-        `uvm_error({get_type_name(), ".CSR_EXIT_DIFF"},
-            $sformatf({"run %0d: exit CSR 0x%03h DUT 0x%08h != ref 0x%08h ",
-                       "(mask 0x%08h, ref %s)"},
-                tr.id, a, dut_v, ref_v, mask, ref_m.model_name()))
-      end
-    endfunction : check_exit_csr
+      if (n > 0) scr1_cosim_clear_errors();
+    endfunction : report_run_end_errors
 
     virtual function void report_phase(uvm_phase phase);
       super.report_phase(phase);
-      if (ref_m != null) begin
-        `uvm_info({get_type_name(), ".SUMMARY"},
-            $sformatf({"%s: commits checked %0d | matched %0d | mismatches %0d",
-                       " | traps compared %0d | skipped %0d | ref left %0d",
-                       " | csr diff checked %0d | csr diff mismatches %0d"},
-                ref_m.model_name(), g_diff_checked, g_diff_matched,
-                g_diff_mismatches, g_diff_traps, g_diff_skipped,
-                ref_m.remaining(), g_csr_diff_checked, g_csr_diff_mismatches),
-            UVM_LOW)
-      end
+      if (!active) return;
+      sync_counters();
+      `uvm_info({get_type_name(), ".SUMMARY"},
+          $sformatf({"%s: commits checked %0d | matched %0d | mismatches %0d",
+                     " | traps compared %0d | skipped %0d | ref left %0d",
+                     " | csr diff checked %0d | csr diff mismatches %0d"},
+              scr1_cosim_model_name(), g_diff_checked, g_diff_matched,
+              g_diff_mismatches, g_diff_traps, g_diff_skipped,
+              scr1_cosim_get_counter(SCR1_COSIM_CNT_REF_LEFT),
+              g_csr_diff_checked, g_csr_diff_mismatches),
+          UVM_LOW)
     endfunction : report_phase
+
+    // engine cleanup (legacy scr1_ref_spike.final_phase role); syncs
+    // the globals once more so any post-report reader stays correct
+    virtual function void final_phase(uvm_phase phase);
+      if (active) begin
+        sync_counters();
+        scr1_cosim_fini();
+        active = 1'b0;
+      end
+      super.final_phase(phase);
+    endfunction : final_phase
 
   endclass : scr1_cosim_scoreboard

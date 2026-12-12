@@ -1,16 +1,15 @@
 // ============================================================
 // File    : scr1_tb_top.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Testbench top: clock generation, interface + DUT harness
-// instantiation, virtual interface handover via uvm_config_db,
-// run_test(). No `include (env rule: includes only through
-// packages) - RTL headers live in tb/scr1_dut.sv, widths come
-// from scr1_cfg_pkg. DUT: scr1_dut = scr1_top_ahb (CFG=MAX by
-// default) + memory model; the harness owns rtc_clk, the AHB
-// stall patterns and the observation taps.
+// Testbench top: clock generation, interface + DUT harness instantiation,
+// virtual interface handover via uvm_config_db, run_test().
+// DUT: scr1_dut = scr1_top_ahb (CFG=MAX by default) + memory model; the
+// harness owns rtc_clk, the AHB stall patterns and the observation taps.
 // ============================================================
+
 `timescale 1ns/1ps
 
 module scr1_tb_top;
@@ -33,9 +32,9 @@ module scr1_tb_top;
   scr1_commit_if commit_vif (.clk(clk));
 
 `ifdef SCR1_MEM_AGENT
-  // Stage B (MEM_AGENT=1): the reactive memory agent's interface. Core AHB
-  // buses come from the harness ports, slave responses and device IRQ lines
-  // are driven by the agent; rst_n mirrors the main interface reset.
+  // Reactive memory agent's interface (MEM_AGENT=1): core AHB buses come
+  // from the harness ports, slave responses and device IRQ lines are driven
+  // by the agent; rst_n mirrors the main interface reset.
   scr1_ahb_mem_if mem_vif (.clk(clk));
   assign mem_vif.rst_n = vif.rst_n_req;
 
@@ -75,7 +74,7 @@ module scr1_tb_top;
     .dmem_hwdata    (vif.dmem_hwdata    ),
     .dmem_hready    (vif.dmem_hready    ),
     .dmem_htrans    (vif.dmem_htrans    ),
-    // commit bus (RVFI-lite, milestone 2; dedicated scr1_commit_if)
+    // commit bus (RVFI-lite; dedicated scr1_commit_if)
     .commit_valid          (commit_vif.commit_valid          ),
     .commit_trap           (commit_vif.commit_trap           ),
     .commit_mcause         (commit_vif.commit_mcause         ),
@@ -89,7 +88,7 @@ module scr1_tb_top;
     .commit_mem_addr_valid (commit_vif.commit_mem_addr_valid ),
     .commit_mem_addr       (commit_vif.commit_mem_addr       ),
     .commit_mem_wdata      (commit_vif.commit_mem_wdata      ),
-    // CSR sideband of each commit (milestone 7, live RAL predict)
+    // CSR sideband of each commit (live RAL predict)
     .commit_csr_r_req   (commit_vif.commit_csr_r_req   ),
     .commit_csr_w_req   (commit_vif.commit_csr_w_req   ),
     .commit_csr_addr    (commit_vif.commit_csr_addr    ),

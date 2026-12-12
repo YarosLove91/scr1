@@ -1,20 +1,20 @@
 // ============================================================
 // File    : scr1_driver.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Core agent driver: applies program-run transactions through
-// drv_cb. One transaction = one core run: $fopen pre-check of the
-// vector (fail fast); hold rst_n LOW, pass the path via
-// scr1_cfg_pkg::g_load_path (a string cannot cross the vif
-// boundary) and pulse load_req - the harness zeroes the array and
-// $readmemh's the file, answering load_done; backdoor-verify the
-// reset-vector word is non-zero (catches the silent-zero
-// $readmemh failure mode); hold reset RST_CYCLES, release (boot
-// from 0x200); wait for EXIT_PC or the per-run timeout.
-// peek32/poke32 backdoor: 32-bit LE words via the harness
-// handshake. Details: dv/uvm/README.md (stage A loader).
+// Core agent driver: one transaction = one core run (drv_cb).
+//   1. $fopen pre-check -> fail fast on unreadable vector
+//   2. publish path via scr1_cfg_pkg::g_load_path (string cannot
+//      cross vif), pulse load_req
+//   3. harness zeroes memory, $readmemh's file, answers load_done
+//   4. verify reset-vector word != 0 (silent-zero $readmemh guard)
+//   5. hold rst_n low RST_CYCLES, release -> boot 0x200
+//   6. wait EXIT_PC or per-run timeout
+// peek32/poke32: 32-bit LE backdoor via harness handshake.
 // ============================================================
+
   class scr1_driver extends uvm_driver #(scr1_transaction);
     `uvm_component_utils(scr1_driver)
 

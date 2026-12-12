@@ -1,16 +1,19 @@
 // ============================================================
 // File    : scr1_mem_agent.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Reactive AHB memory agent (stage B, MEM_AGENT=1; donor:
-// ibex_mem_intf_response_agent). Sequencer = side-channel for the
-// injection sequences ONLY; driver = reactive bus FSM + the
-// non-blocking injection process; monitor = completed transfers;
-// scoreboard = agent-owned protocol subscriber (ibex cohesion
-// pattern, created regardless of is_active). build_phase publishes
-// g_mem_model BEFORE the children - the DUT harness reaches the
-// model through that global (stage-A load/peek/poke unchanged).
+// Reactive AHB memory agent (MEM_AGENT=1; donor:
+// ibex_mem_intf_response_agent).
+// - sequencer: side-channel for injection sequences only
+// - driver: reactive bus FSM + non-blocking injection process
+// - monitor: completed transfers
+// - scoreboard: agent-owned protocol subscriber (ibex cohesion
+//   pattern, created regardless of is_active)
+// build_phase publishes g_mem_model BEFORE the children - the DUT
+// harness reaches the model through that global (stage-A
+// load/peek/poke unchanged).
 // ============================================================
   class scr1_mem_agent extends uvm_agent;
     `uvm_component_utils(scr1_mem_agent)

@@ -1,23 +1,24 @@
 // ============================================================
 // File    : scr1_seq_delay_test.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Demo test for SEQUENCE-driven wait-state modulation (mem-agent
-// rdelay side channel): runs a program vector (default hello)
-// while scr1_seq_delay_vseq arms a delay window on the memory
-// agent's injection sequencer (MEM_AGENT=1) - matching transfers
-// take their address-phase wait states from the window instead of
-// the +AGENT_* stall knobs.
+// rdelay side channel): runs a program vector (default hello) while
+// scr1_seq_delay_vseq arms a delay window on the memory agent's
+// injection sequencer (MEM_AGENT=1) - matching transfers take their
+// address-phase wait states from the window instead of the
+// +AGENT_* stall knobs.
 //
 //   make run TEST=scr1_seq_delay_test CROSS_PREFIX=<...>
 //
 // Default window: ALL dmem addresses, 0..3 wait states, unlimited
-// count - the run lengthens vs the parity 16990 and is
-// DETERMINISTIC (dedicated xorshift32 seeded by +AGENT_STALL_SEED).
+// count - the run lengthens vs the parity 16990 and is DETERMINISTIC
+// (dedicated xorshift32 seeded by +AGENT_STALL_SEED).
 // Overrides: +SEQ_DELAY_MIN/MAX/CH/LO/HI/COUNT;
-// +SEQ_DELAY_DISABLE=1 skips the delay sequence (control: the
-// plain run is reproduced exactly).
+// +SEQ_DELAY_DISABLE=1 skips the delay sequence (control: the plain
+// run is reproduced exactly).
 // ============================================================
   class scr1_seq_delay_test extends scr1_start_reset;
     `uvm_component_utils(scr1_seq_delay_test)

@@ -1,18 +1,19 @@
 // ============================================================
 // File    : scr1_irq_driver.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// IRQ agent driver - the ONLY driver of the TB stimulus lines
-// (scr1_irq_if ext_lines/soft_irq via driver_cb); the core pins
-// are the OR with the mem-agent device mirror (continuous assign
-// in scr1_irq_if) - one procedural driver per signal. TWO
-// independent processes: (a) per-clock pin re-drive
-// (registered-output semantics; reset CLEARS the state so no
-// stimulus leaks across the NUM_RUNS per-run resets); (b)
-// sequencer side-channel applying items with ZERO sim time
-// (level semantics: an item is the new joint state, held until
-// the next item) - get_next_item never blocks the pin driver.
+// IRQ agent driver: the ONLY driver of the TB stimulus lines
+// (scr1_irq_if ext_lines/soft_irq via driver_cb). Core pins are the
+// OR with the mem-agent device mirror (continuous assign in
+// scr1_irq_if) - one procedural driver per signal.
+// Two independent processes:
+// - per-clock pin re-drive (registered-output semantics; reset CLEARS
+//   the state so no stimulus leaks across NUM_RUNS per-run resets)
+// - sequencer side-channel applying items with ZERO sim time (level
+//   semantics: an item is the new joint state, held until the next
+//   item) - get_next_item never blocks the pin driver.
 // ============================================================
   class scr1_irq_driver extends uvm_driver #(scr1_irq_seq_item);
     `uvm_component_utils(scr1_irq_driver)

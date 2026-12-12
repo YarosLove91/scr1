@@ -1,15 +1,17 @@
 // ============================================================
 // File    : scr1_mem_err_seq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Sequence-driven ERROR injection (side channel of
-// scr1_mem_sequencer): each entry arms hresp=ERROR on `count`
+// scr1_mem_sequencer). Each entry arms hresp=ERROR on `count`
 // transfers whose word address matches `addr` on the selected
 // channel - the runtime, counted equivalent of the
-// +AGENT_*_ERROR_ADDR plusargs. The driver accumulates the items
-// in an injection map OFF the bus-FSM critical path (never blocks
-// on get_next_item); reactive bus timing is untouched.
+// +AGENT_*_ERROR_ADDR plusargs.
+// The driver accumulates the items in an injection map OFF the bus-FSM
+// critical path (never blocks on get_next_item);
+// reactive bus timing is untouched.
 // ============================================================
   class scr1_mem_err_seq extends uvm_sequence #(scr1_mem_txn);
     `uvm_object_utils(scr1_mem_err_seq)

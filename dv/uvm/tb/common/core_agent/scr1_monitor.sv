@@ -1,18 +1,20 @@
 // ============================================================
 // File    : scr1_monitor.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Core agent monitor: samples every signal through mon_cb
-// (#1step, race-free). One observed run = one transaction,
-// published on the exit event (curr_pc == EXIT_PC): console
-// capture (one char per store to SCR1_SIM_PRINT_ADDR, rebuilt
-// from the AHB address->data pipeline; INTENTIONALLY redundant
-// with the MEM_AGENT=1 model - this path feeds tr.console and is
-// the only one in the legacy MEM_AGENT=0 mode), exit_a0 (the
-// SCR1 pass/fail convention: a0==0 -> PASS) and the run-end CSR
-// snapshot. The run re-arms when rst_n goes LOW.
+// Core agent monitor: samples all signals via mon_cb (#1step).
+// One run = one transaction, published on exit (curr_pc == EXIT_PC):
+//   - console: one char per store to SCR1_SIM_PRINT_ADDR, rebuilt
+//     from the AHB addr->data pipeline. Redundant with the
+//     MEM_AGENT=1 model by design - it feeds tr.console and is the
+//     only path under legacy MEM_AGENT=0.
+//   - exit_a0: SCR1 pass/fail convention (a0 == 0 -> PASS)
+//   - run-end CSR snapshot
+// Re-arms when rst_n goes LOW.
 // ============================================================
+
   class scr1_monitor extends uvm_monitor;
     `uvm_component_utils(scr1_monitor)
 

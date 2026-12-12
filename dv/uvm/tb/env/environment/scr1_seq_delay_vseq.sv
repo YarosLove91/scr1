@@ -1,20 +1,22 @@
 // ============================================================
 // File    : scr1_seq_delay_vseq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Demo vseq for SEQUENCE-driven wait-state modulation (mem-agent
 // rdelay side channel): forks the normal program run against a
 // scr1_mem_delay_seq on p_sequencer.mem_sqr - wait states are
 // modulated at runtime by a SEQUENCE, not by the +AGENT_*_STALL
-// plusargs. Default window: ALL dmem addresses, 0..3 cycles per
-// transfer (dedicated seeded xorshift32, bit-reproducible),
-// unlimited count; the window OVERRIDES the stall knobs (full
-// contract incl. the +1 idle-gating cycle: scr1_mem_driver /
-// scr1_mem_delay_seq). delay_enable=0 (+SEQ_DELAY_DISABLE=1)
-// skips the delay sequence - the run reproduces the parity cycle
-// count bit-for-bit. Requires MEM_AGENT=1; the bus FSM is never
-// blocked (the driver pulls items in a separate process).
+// plusargs.
+// Default window: ALL dmem addresses, 0..3 cycles per transfer
+// (dedicated seeded xorshift32, bit-reproducible), unlimited count;
+// the window OVERRIDES the stall knobs (full contract incl. the +1
+// idle-gating cycle: scr1_mem_driver / scr1_mem_delay_seq).
+// delay_enable=0 (+SEQ_DELAY_DISABLE=1) skips the delay sequence -
+// the run reproduces the parity cycle count bit-for-bit.
+// Requires MEM_AGENT=1; the bus FSM is never blocked (the driver
+// pulls items in a separate process).
 // ============================================================
   class scr1_seq_delay_vseq extends scr1_base_vseq;
     `uvm_object_utils(scr1_seq_delay_vseq)

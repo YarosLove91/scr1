@@ -1,21 +1,24 @@
 // ============================================================
 // File    : scr1_mem_driver.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Reactive AHB memory slave driver (stage B; donor: ibex
+// Reactive AHB memory slave driver (donor: ibex
 // ibex_mem_intf_response_driver - the bus is answered autonomously
 // every clock through drv_cb, NOT by seq_items). A non-blocking
 // sequencer side-channel arms ERROR injection and delay windows
 // without ever stalling the bus FSM on get_next_item.
 // The FSM mirrors the legacy scr1_memory_tb_ahb NO-DELAY mode
 // (run-length parity: hello 16990 / isr_sample 457 / a5_1 17184):
-// address + 1-clock data phase per transfer, idle cycles drive
-// hready=1, pipelined NONSEQ accepted in the completing data
-// cycle, legacy response asymmetry (imem OKAY always, dmem ERROR
-// when no data phase completes), dmem write commit BEFORE the
-// same-clock read latches (w_hazard forwarding), rst_n clears
-// FSMs and device registers.
+// - address + 1-clock data phase per transfer, idle cycles drive
+//   hready=1
+// - pipelined NONSEQ accepted in the completing data cycle
+// - legacy response asymmetry (imem OKAY always, dmem ERROR when no
+//   data phase completes)
+// - dmem write commit BEFORE the same-clock read latches (w_hazard
+//   forwarding)
+// - rst_n clears FSMs and device registers
 // Wait states land in the ADDRESS phase of idle-started transfers
 // only (htrans!=IDLE keeps them visible to the fcov stall bins -
 // the core bridges drop htrans to IDLE on a stalled data phase).
@@ -25,11 +28,10 @@
 // (dedicated PRNG stream, see win_delay). Error injection:
 // +AGENT_*_ERROR_ADDR plusargs or sequence-armed maps; imem ERROR
 // = instruction access fault (mcause 1, EC1, fetch_fault vector).
-// Unmapped dmem answers ERROR by design (stage-B deviation, see
-// scr1_mem_model). Device/register semantics live in
-// scr1_mem_model; program-driven IRQ registers are mirrored to the
-// core here, the async TB stimulus is owned by the IRQ agent
-// (scr1_irq_if OR-merge). Details: dv/uvm/README.md (milestone 5).
+// Unmapped dmem answers ERROR by design (see scr1_mem_model).
+// Device/register semantics live in scr1_mem_model; program-driven
+// IRQ registers are mirrored to the core here, async TB stimulus is
+// owned by the IRQ agent (scr1_irq_if OR-merge).
 // ============================================================
   class scr1_mem_driver extends uvm_driver #(scr1_mem_txn);
     `uvm_component_utils(scr1_mem_driver)

@@ -1,13 +1,14 @@
 // ============================================================
 // File    : scr1_irq_agent_pkg.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// IRQ agent package (donor: ibex irq_agent_pkg - item, sequencer
-// typedef, monitor/driver/agent + stimulus sequences; the vseq
-// coordinator stays in scr1_env_pkg). Chain: scr1_cfg_pkg +
-// scr1_irq_cfg_pkg + scr1_tb_pkg -> scr1_irq_agent_pkg ->
-// scr1_env_pkg. Details: dv/uvm/README.md (milestone 6).
+// IRQ agent package (donor: ibex irq_agent_pkg): item, sequencer
+// typedef, monitor/driver/agent, stimulus sequences. The vseq
+// coordinator lives in scr1_env_pkg.
+// Compile chain: scr1_cfg_pkg + scr1_irq_cfg_pkg + scr1_tb_pkg ->
+// scr1_irq_agent_pkg -> scr1_env_pkg.
 // ============================================================
 `ifndef SCR1_IRQ_AGENT_PKG_SV
 `define SCR1_IRQ_AGENT_PKG_SV

@@ -1,26 +1,28 @@
 // ============================================================
 // File    : scr1_report_server.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Custom UVM report server (SNUG 2013 Cookbook pattern,
-// G. McGregor): extends uvm_default_report_server.
-// process_report_message accounts ERROR/FATAL per message ID
-// (first text/time/location kept for triage) and histograms all
-// messages by verbosity; summarize appends an "SCR1 Report Server
-// Summary" section: run info, scr1_cfg_pkg config, SCR1_RESULT
-// verdict counters, verbosity histogram, error-by-ID table and
-// the final verdict (PASS iff no UVM_ERROR/FATAL and no failed
-// runs / diff / CSR mismatches). Installed by
-// scr1_base_test::build_phase; plain text only (logs must stay
-// greppable). The console SCR1_RESULT line belongs to
+// Custom UVM report server (SNUG 2013 Cookbook pattern, G. McGregor):
+// extends uvm_default_report_server.
+// - process_report_message: accounts ERROR/FATAL per message ID
+//   (first text/time/location kept for triage), histograms all
+//   messages by verbosity
+// - summarize: appends "SCR1 Report Server Summary" section (run
+//   info, scr1_cfg_pkg config, SCR1_RESULT verdict counters,
+//   verbosity histogram, error-by-ID table, final verdict)
+// - verdict: PASS iff no UVM_ERROR/FATAL and no failed runs / diff /
+//   CSR mismatches
+// Installed by scr1_base_test::build_phase; plain text only (logs
+// must stay greppable). The console SCR1_RESULT line belongs to
 // scr1_base_test::final_phase and is NOT duplicated here (the
 // Makefile grep contract stays single-sourced).
 // Optional XML log (+SCR1_XML_LOG[=<path>], SNUG 2013 §5-6): every
 // message becomes a <msg> element with full meta-data, summarize
 // appends <summary>; consumed by tools/scr1_log_viewer.py.
-// $fopen/$fdisplay serve the FILE log only - console reporting
-// goes exclusively through the UVM macros.
+// $fopen/$fdisplay serve the FILE log only - console reporting goes
+// exclusively through the UVM macros.
 // ============================================================
 
   class scr1_report_server extends uvm_default_report_server;

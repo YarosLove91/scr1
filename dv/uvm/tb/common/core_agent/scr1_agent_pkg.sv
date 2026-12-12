@@ -1,13 +1,12 @@
 // ============================================================
 // File    : scr1_agent_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Agent package: sequencer, driver, monitor and the agent.
-// The sequence item (scr1_transaction) lives in scr1_seq_pkg, so
-// the dependency chain is: scr1_tb_pkg -> scr1_seq_pkg ->
-// scr1_agent_pkg.
+// Core agent package: sequencer, driver, monitor, agent.
 // ============================================================
+
 `ifndef SCR1_AGENT_PKG_SV
 `define SCR1_AGENT_PKG_SV
 

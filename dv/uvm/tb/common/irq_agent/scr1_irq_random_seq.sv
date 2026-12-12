@@ -1,20 +1,22 @@
 // ============================================================
 // File    : scr1_irq_random_seq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Random multi-pulse IRQ scenario (opt-in +IRQ_RANDOM > 0, pair
-// vector sim/tests/irq_stress). Fully deterministic plan: every
-// value is drawn in ONE single-threaded pass after a single
-// rng_seed(seed) -> same seed = same stimulus log. Ext pulses are
-// non-overlapping; the first soft pulse is forced inside ext[0]'s
-// window (guaranteed ext+soft overlap -> IPIC priority
-// arbitration). With soft_guar the concurrent pulse spans the
-// expected first ext-quiescent window (est_first_quiet(), pure
-// arithmetic), so MSI is still pending when the ext queue drains:
-// >= 1 soft trap guaranteed per run. Scenario bounds and the drain
-// model constants live in scr1_irq_cfg_pkg. Details:
-// dv/uvm/README.md (milestone 6, irq_stress).
+// Random multi-pulse IRQ scenario (opt-in +IRQ_RANDOM > 0, paired
+// with sim/tests/irq_stress).
+// Fully deterministic plan: every value is drawn in ONE
+// single-threaded pass after a single rng_seed(seed) -> same seed =
+// same stimulus log.
+// - ext pulses are non-overlapping
+// - the first soft pulse is forced inside ext[0]'s window (guaranteed
+//   ext+soft overlap -> IPIC priority arbitration)
+// - with soft_guar the concurrent pulse spans the expected first
+//   ext-quiescent window (est_first_quiet(), pure arithmetic), so MSI
+//   is still pending when the ext queue drains: >= 1 soft trap
+//   guaranteed per run
+// Scenario bounds and drain model constants live in scr1_irq_cfg_pkg.
 // ============================================================
   class scr1_irq_random_seq extends scr1_irq_base_seq;
     `uvm_object_utils(scr1_irq_random_seq)

@@ -1,7 +1,8 @@
 // ============================================================
 // File    : scr1_env.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Environment topology:
 //
@@ -11,8 +12,8 @@
 // pattern): their monitors sample the commit channel themselves;
 // the env only builds the cosim cfg and feeds the run-end streams:
 //
-//   agt(mon) --ap (run tr)-> csr_agt.run_export   -> csr_agt.scb   (M3+M7)
-//   agt(mon) --ap (run tr)-> cosim_agt.run_export -> cosim_agt.scb (2A/2B)
+//   agt(mon) --ap (run tr)-> csr_agt.run_export   -> csr_agt.scb   (RAL + live)
+//   agt(mon) --ap (run tr)-> cosim_agt.run_export -> cosim_agt.scb (CSV / Spike)
 //
 // RAL: scr1_csr_top_block is built/locked/reset here and published
 // via config_db (uvm_root, "*", "reg_top_model"); the CSR agent's
@@ -31,9 +32,9 @@
     scr1_cosim_cfg        cosim_cfg;
     scr1_vsequencer       v_sqr;
 `ifdef SCR1_MEM_AGENT
-    // stage B: reactive AHB memory agent (replaces the legacy
-    // scr1_memory_tb_ahb in the harness); owns its protocol scoreboard
-    // and the injection sequencer; mon.ap doubles as the DRVFuzz hook
+    // reactive AHB memory agent (replaces the legacy scr1_memory_tb_ahb in
+    // the harness); owns its protocol scoreboard and the injection sequencer;
+    // mon.ap doubles as the DRVFuzz hook
     scr1_mem_agent        mem_agt;
     // ibex-style IRQ agent: TB stimulus owner of the core interrupt pins;
     // gated with the mem agent (MEM_AGENT=0 keeps the pins on the native
@@ -41,7 +42,7 @@
     scr1_irq_agent        irq_agt;
 `endif // SCR1_MEM_AGENT
 
-    // CSR RAL model (milestone 3)
+    // CSR RAL model
     scr1_csr_top_block    reg_top_model;
 
     function new(string name = "scr1_env", uvm_component parent = null);
@@ -96,7 +97,7 @@
       // only feeds the run-end stream (exit CSR snapshots)
       agt.mon.ap.connect(csr_agt.run_export);
       // cosim agent: own monitor samples commits into scb.commit_imp; the env
-      // feeds the run-exit transactions (CSR snapshot) for phase B
+      // feeds the run-exit transactions (CSR snapshot) for the run-exit check
       agt.mon.ap.connect(cosim_agt.run_export);
       // virtual sequencer wiring (agent is active in the env)
       if (agt.get_is_active() == UVM_ACTIVE) begin

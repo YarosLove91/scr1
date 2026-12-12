@@ -1,17 +1,18 @@
 // ============================================================
 // File    : scr1_mem_delay_seq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Sequence-driven WAIT-STATE modulation (rdelay side channel of
-// scr1_mem_sequencer). Each entry arms one delay WINDOW: matching
-// transfers take their address-phase wait-state target from
-// rdelay..rdelay_max, drawn by the driver from a DEDICATED
-// xorshift32 stream (+AGENT_STALL_SEED; min==max: fixed, no draw)
-// - bit-reproducible. PRIORITY: a matching window OVERRIDES both
-// stall knobs; with no window the FSM is bit-identical to the
-// reactive-only agent. Items are consumed off the bus-FSM critical
-// path. Details: dv/uvm/README.md (seq delay modulation).
+// scr1_mem_sequencer). Each entry arms one delay WINDOW:
+// - matching transfers take their address-phase wait-state target
+//   from rdelay..rdelay_max
+// - the driver draws from a DEDICATED xorshift32 stream
+//   (+AGENT_STALL_SEED; min==max: fixed, no draw) -> bit-reproducible
+// PRIORITY: a matching window OVERRIDES both stall knobs; with no
+// window the FSM is bit-identical to the reactive-only agent. Items
+// are consumed off the bus-FSM critical path.
 // ============================================================
   class scr1_mem_delay_seq extends uvm_sequence #(scr1_mem_txn);
     `uvm_object_utils(scr1_mem_delay_seq)

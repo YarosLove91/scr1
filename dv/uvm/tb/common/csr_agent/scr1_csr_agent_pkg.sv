@@ -1,13 +1,18 @@
 // ============================================================
 // File    : scr1_csr_agent_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// CSR agent package (ibex pkg pattern): the M3/M7 CSR scoreboard,
-// own monitor and passive agent next to the RAL model they consume.
-// Chain: scr1_csr_ral_pkg -> scr1_seq_pkg -> scr1_csr_agent_pkg ->
-// scr1_cosim_agent_pkg -> scr1_env_pkg.
+// CSR agent package (ibex pkg pattern):
+// - CSR scoreboard (RAL mirror + live tracking)
+// - own monitor
+// - passive agent
+// - colocated with the RAL model they consume
+// Compile chain: scr1_csr_ral_pkg -> scr1_seq_pkg ->
+// scr1_csr_agent_pkg -> scr1_cosim_agent_pkg -> scr1_env_pkg.
 // ============================================================
+
 `ifndef SCR1_CSR_AGENT_PKG_SV
 `define SCR1_CSR_AGENT_PKG_SV
 

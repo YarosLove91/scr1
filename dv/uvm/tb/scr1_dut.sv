@@ -1,26 +1,23 @@
 // ============================================================
 // File    : scr1_dut.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // DUT harness: scr1_top_ahb + the native scr1_memory_tb_ahb
-// memory/IRQ/console model (the legacy pair minus the batch test
-// runner - run control belongs to the UVM driver). NO DUT copies:
-// the RTL is referenced through the `dut -> ../../src` symlink;
-// on a port-list change this harness is the single compile
-// failure point to resync.
-// The ONLY env file that includes the SCR1 RTL headers: it
-// absorbs the file-local config macros/parameters and presents
-// clean fixed-width ports; all UVM-side files are include-free
-// (geometry from scr1_cfg_pkg).
-// Glue: stage-A loader (ZEROES the array + $readmemh's
-// scr1_cfg_pkg::g_load_path - a string cannot cross the vif
-// boundary - while rst_n is LOW); peek/poke backdoor (the only
-// allowed XMR: i_memory_tb.memory); commit/fcov/CSR probes BOUND
-// via tb/scr1_bind.sv (ibex core_ibex_fcov_bind pattern) and
-// re-exported here; rtc_clk + AHB stall patterns (+imem_pattern/
-// +dmem_pattern, default FFFFFFFF = no delay) generated locally.
+// memory/IRQ/console model (the legacy pair minus the batch test runner -
+// run control belongs to the UVM driver).
+// Glue:
+// - vector loader (ZEROES the array + $readmemh's
+//   scr1_cfg_pkg::g_load_path - a string cannot cross the vif boundary -
+//   while rst_n is LOW)
+// - peek/poke backdoor (the only allowed XMR: i_memory_tb.memory)
+// - commit/fcov/CSR probes BOUND via tb/scr1_bind.sv (ibex
+//   core_ibex_fcov_bind pattern) and re-exported here
+// - rtc_clk + AHB stall patterns (+imem_pattern/+dmem_pattern, default
+//   FFFFFFFF = no delay) generated locally
 // ============================================================
+
 `timescale 1ns/1ps
 
 `include "scr1_arch_description.svh"
@@ -59,7 +56,7 @@ module scr1_dut (
     output logic        dmem_hready,
     output ahb_htrans_t dmem_htrans,
 
-    // ---- commit bus (RVFI-lite, milestone 2) ----
+    // ---- commit bus (RVFI-lite) ----
     output logic        commit_valid,
     output logic        commit_trap,
     output csr_data_t   commit_mcause,
@@ -74,7 +71,7 @@ module scr1_dut (
     output xlen_word_t  commit_mem_addr,
     output xlen_word_t  commit_mem_wdata,
 
-    // ---- CSR sideband of each commit (milestone 7, live RAL predict) ----
+    // ---- CSR sideband of each commit (live RAL predict) ----
     output logic        commit_csr_r_req,
     output logic        commit_csr_w_req,
     output csr_addr_t   commit_csr_addr,
@@ -82,13 +79,14 @@ module scr1_dut (
     output csr_data_t   commit_csr_w_data,
     output csr_data_t   commit_csr_rs1,
 
-    // ---- CSR snapshot (RAL, milestone 3) ----
+    // ---- CSR snapshot (RAL) ----
     output scr1_csr_snap_s csr_snap
 `ifdef SCR1_MEM_AGENT
     ,
-    // ---- stage B (MEM_AGENT=1): the AHB buses leave the harness for the
-    //      reactive memory agent; the legacy scr1_memory_tb_ahb is NOT
-    //      instantiated. Fixed-width ports (IPIC slicing absorbed inside) ----
+  // ---- MEM_AGENT=1: the AHB buses leave the harness for the reactive
+  //      memory agent; the legacy scr1_memory_tb_ahb is NOT instantiated.
+  //      Fixed-width ports (IPIC slicing absorbed inside) ----
+
     output ahb_htrans_t imem_htrans_o,
     output ahb_addr_t   imem_haddr_o,
     output ahb_hsize_t  imem_hsize_o,
@@ -265,7 +263,7 @@ module scr1_dut (
   assign dmem_hready = dmem_hready_i;
   assign dmem_htrans = dmem_htrans_i;
 
-  // Commit bus (RVFI-lite, milestone 2) - the bound probe outputs
+  // Commit bus (RVFI-lite) - the bound probe outputs
   assign commit_valid          = i_top.i_commit_probe.commit_valid_o;
   assign commit_trap           = i_top.i_commit_probe.commit_trap_o;
   assign commit_mcause         = i_top.i_commit_probe.commit_mcause_o;
@@ -280,7 +278,7 @@ module scr1_dut (
   assign commit_mem_addr       = i_top.i_commit_probe.commit_mem_addr_o;
   assign commit_mem_wdata      = i_top.i_commit_probe.commit_mem_wdata_o;
 
-  // CSR sideband (milestone 7): per-commit CSR read/write event
+  // CSR sideband: per-commit CSR read/write event
   assign commit_csr_r_req  = i_top.i_commit_probe.commit_csr_r_req_o;
   assign commit_csr_w_req  = i_top.i_commit_probe.commit_csr_w_req_o;
   assign commit_csr_addr   = i_top.i_commit_probe.commit_csr_addr_o;
@@ -288,7 +286,7 @@ module scr1_dut (
   assign commit_csr_w_data = i_top.i_commit_probe.commit_csr_w_data_o;
   assign commit_csr_rs1    = i_top.i_commit_probe.commit_csr_rs1_o;
 
-  // CSR snapshot (RAL, milestone 3) - assembled in the bound state probe
+  // CSR snapshot (RAL) - assembled in the bound state probe
   assign csr_snap = i_top.i_state_probe.snap_o;
 
   // Core instance

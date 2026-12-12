@@ -1,13 +1,14 @@
 // ============================================================
 // File    : scr1_scoreboard.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Scoreboard (milestone 1): checks the observed program runs -
-// exit_a0 vs the SCR1 pass/fail convention (a0 == 0), logs the
-// console of every run and keeps the verdict counters consumed by
-// scr1_base_test (SCR1_RESULT line); the detailed log is capped at
-// SCB_MAX_LOG messages.
+// Run-verdict scoreboard:
+// - checks exit_a0 vs the SCR1 pass/fail convention (a0 == 0)
+// - logs the console of every run
+// - keeps the verdict counters consumed by scr1_base_test
+//   (SCR1_RESULT line); detailed log capped at SCB_MAX_LOG messages
 // ============================================================
   class scr1_scoreboard extends uvm_subscriber #(scr1_transaction);
     `uvm_component_utils(scr1_scoreboard)

@@ -1,7 +1,8 @@
 // ============================================================
 // File    : scr1_mem_monitor.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // Memory agent monitor: watches both AHB channels through mon_cb,
 // one scr1_mem_txn per COMPLETED transfer (address accept +

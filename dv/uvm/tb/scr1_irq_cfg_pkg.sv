@@ -1,13 +1,16 @@
 // ============================================================
 // File    : scr1_irq_cfg_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // IRQ stimulus configuration parameters (scr1_irq_run_vseq /
-// scr1_irq_test): sequence defaults - each overridable at runtime
-// through its +IRQ_* plusarg - and the random-scenario bounds.
-// Single home of the IRQ stimulus tuning; pure constants, no
-// package dependencies. Details: dv/uvm/README.md (milestone 6).
+// scr1_irq_test):
+// - sequence defaults, each overridable at runtime through its +IRQ_*
+//   plusarg
+// - random-scenario bounds
+// Single home of the IRQ stimulus tuning; pure constants, no package
+// dependencies.
 // ============================================================
 `ifndef SCR1_IRQ_CFG_PKG_SV
 `define SCR1_IRQ_CFG_PKG_SV

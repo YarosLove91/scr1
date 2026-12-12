@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_irq_monitor.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // IRQ agent monitor (donor: ibex irq_monitor - collect on change,
 // not every cycle). Samples the pins the core actually sees
 // (core_ext_lines/core_soft_irq = agent stimulus OR device mirror)
-// through monitor_cb, one item per transition; while reset is
-// asserted the state silently resyncs to zero (no items on the
-// NUM_RUNS per-run reset boundaries).
+// through monitor_cb, one item per transition. While reset is
+// asserted the state silently resyncs to zero (no items on NUM_RUNS
+// per-run reset boundaries).
 // ============================================================
   class scr1_irq_monitor extends uvm_monitor;
     `uvm_component_utils(scr1_irq_monitor)

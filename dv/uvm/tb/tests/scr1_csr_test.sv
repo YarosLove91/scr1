@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_csr_test.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// CSR RAL test (milestone 3): runs the program vector like the
-// smoke test; the CSR checks are performed by scr1_csr_scoreboard
-// on every run transaction (RAL mirror predict + shadow +
-// hardware constants + counter invariants), the verdict counters
-// feed SCR1_RESULT. The explicit test exists as a regression
-// entry point and dumps the RAL model at UVM_HIGH.
+// CSR RAL test: runs the program vector like the smoke test; the
+// CSR checks are performed by scr1_csr_scoreboard on every run
+// transaction (RAL mirror predict + shadow + hardware constants +
+// counter invariants), the verdict counters feed SCR1_RESULT.
+// The explicit test exists as a regression entry point and dumps the
+// RAL model at UVM_HIGH.
 // ============================================================
 
   class scr1_csr_test extends scr1_smoke_test;

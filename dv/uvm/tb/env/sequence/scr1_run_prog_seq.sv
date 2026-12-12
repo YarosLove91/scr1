@@ -1,13 +1,13 @@
 // ============================================================
 // File    : scr1_run_prog_seq.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Run-program sequence: passes the test vectors (.hex paths) to
-// the driver through the sequencer, one scr1_transaction per
-// program, in queue order. The test fills prog_paths (e.g. from
-// +SCR1_TEST_HEX); the driver does the rest (load, reset, run,
-// completion wait).
+// Run-program sequence: passes the test vectors (.hex paths) to the
+// driver through the sequencer, one scr1_transaction per program, in
+// queue order. The test fills prog_paths (e.g. from +SCR1_TEST_HEX);
+// the driver does the rest (load, reset, run, completion wait).
 // ============================================================
   class scr1_run_prog_seq extends scr1_base_seq;
     `uvm_object_utils(scr1_run_prog_seq)

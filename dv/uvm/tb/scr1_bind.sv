@@ -1,19 +1,20 @@
 // ============================================================
 // File    : scr1_bind.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Probe binding (ibex core_ibex_fcov_bind.sv pattern): the
-// observation modules are bound into the DUT top instead of long
-// XMR chains in the harness; scr1_dut.sv only re-exports the
-// bound outputs. Bind target = scr1_top_ahb (NOT scr1_pipe_top):
-// the fcov stall bins are defined on the AHB bus level and the
-// AHB ports are only visible at the top - the lowest scope seeing
-// both buses and the core hierarchy (ibex analogue: ibex_core).
-// Env-side file: no RTL-header includes (env policy); the tap
-// encodings (HTRANS_IDLE, MEM_CMD_WR, MEPC_PAD) are mirrored in
-// scr1_cfg_pkg. Details: dv/uvm/README.md (bind section).
+// Probe binding (ibex core_ibex_fcov_bind.sv pattern): observation
+// modules are bound into the DUT top instead of long XMR chains in
+// the harness; scr1_dut.sv only re-exports the bound outputs.
+// Bind target = scr1_top_ahb (NOT scr1_pipe_top): the fcov stall bins
+// are defined on the AHB bus level and the AHB ports are only visible
+// at the top - the lowest scope seeing both buses and the core
+// hierarchy (ibex analogue: ibex_core).
+// Tap encodings (HTRANS_IDLE, MEM_CMD_WR, MEPC_PAD) are mirrored in
+// scr1_cfg_pkg - this file is include-free.
 // ============================================================
+
 `timescale 1ns/1ps
 
 module scr1_bind;
@@ -44,7 +45,7 @@ module scr1_bind;
     .mcause_ec_i            (i_core_top.i_pipe_top.i_pipe_csr.csr_mcause_ec_next),
     .mcause_irq_i           (i_core_top.i_pipe_top.i_pipe_csr.csr_mcause_i_next ),
     .trap_val_i             (i_core_top.i_pipe_top.exu2csr_trap_val),
-    // CSR sideband (M7 live RAL predict): the EXU drives the pipe_csr
+    // CSR sideband (live RAL predict): the EXU drives the pipe_csr
     // request bus in the same cycle it asserts instret
     .csr_r_req_i            (i_core_top.i_pipe_top.exu2csr_r_req     ),
     .csr_w_req_i            (i_core_top.i_pipe_top.exu2csr_w_req     ),

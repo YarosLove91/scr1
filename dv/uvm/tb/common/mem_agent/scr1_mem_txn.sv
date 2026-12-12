@@ -1,14 +1,15 @@
 // ============================================================
 // File    : scr1_mem_txn.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // AHB transaction of the memory agent: one completed transfer
 // (address accept + data response) of either channel, observed by
-// the monitor; also carries the side-channel fields arming the
-// driver's ERROR injection / delay windows. Published on the
-// monitor ap (hook for the future DRVFuzz store-stream
-// comparison). No rand string fields (known simulator limit).
+// the monitor. Also carries the side-channel fields arming the
+// driver's ERROR injection / delay windows. Published on the monitor
+// ap (hook for the future DRVFuzz store-stream comparison).
+// No rand string fields (known simulator limit).
 // ============================================================
   class scr1_mem_txn extends uvm_sequence_item;
 

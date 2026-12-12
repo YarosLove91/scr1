@@ -13,6 +13,13 @@ logs/
 # SW vector builds
 sw/build/
 
-# Extracted vendor binaries (spike from scr1-spike-verif image)
+# Local-only tools/bin: spike (docker extract), sail_riscv_sim (prebuilt
+# 0.17), spike_golden_dump (make spike_golden_dump) - machine-specific
+# binaries, rebuilt/extracted per host
 tools/bin/
 coverage*.dat
+
+# Local-only engineering notes (untracked by decision 2026-12-12;
+# kept on disk, not transferred with clones/bundles)
+/README.md
+/DESIGN_VS_IBEX.md

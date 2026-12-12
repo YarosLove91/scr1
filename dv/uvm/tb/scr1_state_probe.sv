@@ -1,15 +1,17 @@
 // ============================================================
 // File    : scr1_state_probe.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// CSR snapshot + observation taps probe, bound into the DUT top
-// by tb/scr1_bind.sv (ibex fcov_bind pattern): snap_o assembles
-// the pipe_csr registers into scr1_csr_snap_s (RAL, M3; read-only
-// ID registers = cfg_pkg reset constants); curr_pc/instret/a0 are
-// the observation taps for the UVM monitor (a0 = MPRF x10, the
-// pass/fail convention). Purely combinational. Env-side file: no
-// RTL-header includes, widths/constants from scr1_cfg_pkg.
+// CSR snapshot + observation taps probe, bound into the DUT top by
+// tb/scr1_bind.sv (ibex fcov_bind pattern):
+// - snap_o assembles the pipe_csr registers into scr1_csr_snap_s (RAL;
+//   read-only ID registers = cfg_pkg reset constants)
+// - curr_pc/instret/a0 are the observation taps for the UVM monitor
+//   (a0 = MPRF x10, the pass/fail convention)
+// Purely combinational. Env-side file: no RTL-header includes,
+// widths/constants from scr1_cfg_pkg.
 // ============================================================
 `timescale 1ns/1ps
 

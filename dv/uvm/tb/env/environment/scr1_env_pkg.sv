@@ -1,12 +1,13 @@
 // ============================================================
 // File    : scr1_env_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Environment package: scoreboard, virtual sequencer and the
-// env. Dependency chain: scr1_seq_pkg -> scr1_agent_pkg ->
-// scr1_irq_agent_pkg -> scr1_csr_agent_pkg -> scr1_cosim_agent_pkg
-// -> scr1_env_pkg.
+// Environment package: scoreboard, virtual sequencer, env.
+// Compile chain: scr1_seq_pkg -> scr1_agent_pkg ->
+// scr1_irq_agent_pkg -> scr1_csr_agent_pkg -> scr1_cosim_agent_pkg ->
+// scr1_env_pkg.
 // ============================================================
 `ifndef SCR1_ENV_PKG_SV
 `define SCR1_ENV_PKG_SV

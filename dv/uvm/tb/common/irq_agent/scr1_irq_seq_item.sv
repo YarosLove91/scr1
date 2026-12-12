@@ -1,15 +1,16 @@
 // ============================================================
 // File    : scr1_irq_seq_item.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // IRQ agent sequence item (donor: ibex irq_seq_item). One item
-// carries the FULL joint stimulus state (ext IPIC mask + soft
-// line); the driver applies it as the new line state and holds it
-// (level semantics). delay/width are pulse-scenario metadata for
-// logging/knobs - the driver is purely level-driven. Schedules
-// are built deterministically (scr1_irq_cfg_pkg bounds + LCG),
-// NOT by randomize(); the constraint declares the legal item
+// carries the FULL joint stimulus state (ext IPIC mask + soft line);
+// the driver applies it as the new line state and holds it (level
+// semantics). delay/width are pulse-scenario metadata for logging/
+// knobs - the driver is purely level-driven.
+// Schedules are built deterministically (scr1_irq_cfg_pkg bounds +
+// LCG), NOT by randomize(); the constraint declares the legal item
 // space in ibex style. No rand string fields (known sim limit).
 // ============================================================
   class scr1_irq_seq_item extends uvm_sequence_item;

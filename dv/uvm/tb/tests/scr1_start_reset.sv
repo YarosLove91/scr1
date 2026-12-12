@@ -1,17 +1,18 @@
 // ============================================================
 // File    : scr1_start_reset.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Abstract test with an initial reset stage (SCR1 analog of the
-// lab pattern alu_start_reset). Concrete tests extend this when
-// they need a known starting state: do_reset() keeps a full reset
-// window (rst_n_req asserted from time 0 by the scr1_if initial;
-// per-run release stays with the driver), clears the memory-model
-// devices and settles the bus before body_seq(). The test NEVER
-// drives rst_n_req itself - the driver stays the single source of
-// the interface signals (single-driver rule). Objection/drain/
-// verdict flow matches scr1_base_test.
+// Abstract test with an initial reset stage (SCR1 analog of the lab
+// pattern alu_start_reset). Concrete tests extend this when they need
+// a known starting state: do_reset() keeps a full reset window
+// (rst_n_req asserted from time 0 by the scr1_if initial; per-run
+// release stays with the driver), clears the memory-model devices and
+// settles the bus before body_seq(). The test NEVER drives rst_n_req
+// itself - the driver stays the single source of the interface signals
+// (single-driver rule). Objection/drain/verdict flow matches
+// scr1_base_test.
 // ============================================================
 
   virtual class scr1_start_reset extends scr1_base_test;

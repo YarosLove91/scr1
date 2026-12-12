@@ -5,19 +5,27 @@ Usage:
   spike_log2csv.py --elf prog.elf --out prog.csv [--spike /path/to/spike]
   spike_log2csv.py --log existing_commits.log --out prog.csv
 
-CSV record per committed instruction:
-  <pc_hex>,<instr_hex>,<wr 0|1>,<rd_dec>,<rd_data_hex>
-Lines starting with '#' are comments (the SV loader skips them).
+CSV v2 record per committed instruction (phase-A sideband optional):
+  <pc_hex>,<instr_hex>,<wr 0|1>,<rd_dec>,<rd_data_hex>[,<csr_addr>,<csr_wdata>]
+A leading '#' line is a comment; the first one is the capability header
+"# scr1_csv_cosim v2 traps=0 exit_csr=0 src=spike_log2csv". This TEXT-log
+path enables the per-commit CSR sideband (phase A) only: the Spike commit
+log neither prints the trap-time mepc/mcause/mstatus writes nor a final CSR
+dump, so it carries no trap records and no run-exit snapshot (phase B). For
+FULL 2B parity use the in-process generator tools/spike_golden_dump.cc
+(which the Makefile REF=1 flow invokes); this script remains the lightweight
+converter for the cov_isa flow (riscv-dv consumes its --keep-log, not CSV).
 
 Parsing rules (Spike --log-commits format):
   - commit lines:  core N: <priv> 0x<PC> (0x<INSTR>) [disasm] [x<R> 0x<VAL>]
                                                            [c<NNN>_<name> 0x<VAL>]
   - plain disasm lines (no priv field) are skipped;
   - GPR writeback  x<R> 0x<VAL>  -> wr=1, rd=R, val;
-  - CSR writebacks are attached as comment lines (CSR comparison is a
-    later milestone - RAL);
+  - the CSR writeback whose decimal index == instr[31:20] becomes the
+    sideband <csr_addr>,<csr_wdata> (side effects like mstatush and the
+    MRET mstatus update are thus excluded - the DUT flags neither);
   - exception/trap lines are counted and skipped (trap alignment is not
-    part of 2A; the UVM scoreboard skips DUT trap commits too);
+    part of this text-log path; the UVM engine skips DUT trap commits too);
   - parsing stops after the commit of EXIT_PC=0xF8 (SCR1 tb convention).
 
 Spike flags replicate docker/scr1-spike/compare_state.py (proven on SCR1
@@ -59,7 +67,15 @@ def convert(lines, out_path, max_commits=2_000_000):
     n_commits = n_exc = n_csr = 0
     stopped = False
     with open(out_path, "w") as f:
-        f.write("# golden commits: pc,instr,wr,rd,rd_data (Spike --log-commits)\n")
+        # CSV v2, phase-A only: the text commit log carries explicit CSR
+        # writebacks (sideband below) but NOT the trap-time mepc/mcause/
+        # mstatus writes nor a final CSR dump, so this path enables no
+        # trap records and no phase-B exit snapshot (traps=0 exit_csr=0).
+        # For FULL 2B parity (traps + run-exit CSR cross-check) use the
+        # in-process generator tools/spike_golden_dump.cc (Makefile REF=1).
+        f.write("# scr1_csv_cosim v2 traps=0 exit_csr=0 src=spike_log2csv\n")
+        f.write("# golden commits: pc,instr,wr,rd,rd_data[,csr_addr,csr_wdata] "
+                "(Spike --log-commits)\n")
         for line in lines:
             m = RE_COMMIT.match(line)
             if not m:
@@ -78,10 +94,19 @@ def convert(lines, out_path, max_commits=2_000_000):
             mg = RE_GPR.search(rest)
             if mg:
                 wr, rd, val = 1, int(mg.group(1)), int(mg.group(2), 16)
-            f.write(f"{pc:08x},{instr:08x},{wr},{rd},{val:08x}\n")
+            # CSR sideband (phase A): the writeback targeting THIS
+            # instruction's CSR field (instr[31:20]). Spike may log side
+            # effects (e.g. mstatush next to mstatus) on the same line;
+            # matching the instruction's CSR address selects the right one
+            # and excludes MRET (funct12 0x302 is not a CSR address).
+            instr_csr = (instr >> 20) & 0xFFF
+            sideband = ""
             for mc in RE_CSR.finditer(rest):
-                n_csr += 1
-                f.write(f"# csr c{mc.group(1)}_{mc.group(2)} = 0x{mc.group(3)}\n")
+                if int(mc.group(1)) == instr_csr:
+                    sideband = f",{instr_csr:03x},{int(mc.group(3), 16):08x}"
+                    n_csr += 1
+                    break
+            f.write(f"{pc:08x},{instr:08x},{wr},{rd},{val:08x}{sideband}\n")
             if pc == EXIT_PC:
                 stopped = True
                 break
@@ -117,7 +142,7 @@ def main():
             if kf:
                 kf.close()
 
-    print(f"commits={n} exceptions_skipped={ne} csr_notes={nc} reached_0xF8={stopped}")
+    print(f"commits={n} exceptions_skipped={ne} csr_sideband={nc} reached_0xF8={stopped}")
     print(f"CSV: {args.out}")
     if not stopped:
         print("WARN: exit PC 0xF8 not reached - golden stream may be incomplete",

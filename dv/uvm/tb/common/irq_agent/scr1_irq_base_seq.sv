@@ -1,15 +1,17 @@
 // ============================================================
 // File    : scr1_irq_base_seq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // IRQ agent base sequence: owns the interrupt-pin clock grid
-// (wait_clks on the core clk) and the joint stimulus state. One
-// item carries the FULL joint state (ext mask + soft level) and a
-// body is a SINGLE replay thread - the channels can never clobber
-// each other. Timing contract: every raise/clear is sent right
-// after a core-clk posedge; the driver applies items with zero
-// sim time, pins are driven on the clocking edge.
+// (wait_clks on core clk) and the joint stimulus state.
+// - one item carries the FULL joint state (ext mask + soft level)
+// - a body is a SINGLE replay thread -> channels cannot clobber each
+//   other
+// Timing contract: every raise/clear is sent right after a core-clk
+// posedge; the driver applies items with zero sim time, pins are
+// driven on the clocking edge.
 // ============================================================
   class scr1_irq_base_seq extends uvm_sequence #(scr1_irq_seq_item);
     `uvm_object_utils(scr1_irq_base_seq)

@@ -1,19 +1,19 @@
 // ============================================================
 // File    : scr1_irq_test.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
 // IRQ-agent test: runs a program vector while scr1_irq_run_vseq
 // injects asynchronous ext + soft interrupts through the
 // scr1_irq_agent (its driver is the single source of the TB
 // stimulus lines; the program-driven device registers OR into the
-// core pins inside scr1_irq_if). Pair with sim/tests/irq_ext:
-//
+// core pins inside scr1_irq_if).
+// Pair with sim/tests/irq_ext:
 //   make run TEST=scr1_irq_test SW_TEST=irq_ext MEM_AGENT=1 CROSS_PREFIX=<...>
-//
-// No Spike lockstep (2B models no IRQ devices); verdict = the a0
-// pass/fail convention + the CSR RAL checks. Stimulus timing via
-// the +IRQ_* plusargs. Details: dv/uvm/README.md (milestone 6).
+// No Spike lockstep (Spike models no IRQ devices); verdict = the a0
+// pass/fail convention + the CSR RAL checks. Stimulus timing via the
+// +IRQ_* plusargs.
 // ============================================================
   class scr1_irq_test extends scr1_start_reset;
     `uvm_component_utils(scr1_irq_test)

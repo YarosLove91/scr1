@@ -1,10 +1,10 @@
 // ============================================================
 // File    : scr1_sequencer.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Sequencer: default uvm_sequencer parameterized with the
-// program-run transaction (scr1_transaction).
+// Core agent sequencer: uvm_sequencer #(scr1_transaction).
 // ============================================================
   class scr1_sequencer extends uvm_sequencer #(scr1_transaction);
     `uvm_component_utils(scr1_sequencer)

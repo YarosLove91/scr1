@@ -1,15 +1,16 @@
 // ============================================================
 // File    : scr1_commit_probe.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Commit probe (RVFI-lite commit channel, milestone 2): one
-// commit record per retired instruction / trap event. pc/instr
-// are byte-accurate via the {pc,instr} FIFO fed by the IDU issue
-// stream (the proven scr1_trace_logger.sv mechanism); rd_* = the
-// EXU->MPRF writeback; trap records carry PC=mepc, instr=
-// 0xFFFFFFFF marker; mem_* come from a small LSU FIFO popped on
-// the retire of a load/store.
+// Commit probe (RVFI-lite commit channel): one commit record per
+// retired instruction / trap event.
+// - pc/instr byte-accurate via the {pc,instr} FIFO fed by the IDU issue
+//   stream (proven scr1_trace_logger.sv mechanism)
+// - rd_* = EXU->MPRF writeback
+// - trap records: PC = mepc, instr = 0xFFFFFFFF marker
+// - mem_* from a small LSU FIFO popped on the retire of a load/store
 // Env-side file (not a DUT copy): bound by tb/scr1_bind.sv (ibex
 // fcov_bind pattern); fixed RV32 widths, no RTL-header includes -
 // the mepc padding comes from scr1_cfg_pkg::MEPC_PAD.
@@ -49,7 +50,7 @@ module scr1_commit_probe
     input  logic        mcause_irq_i,
     input  xlen_word_t  trap_val_i,            // exu2csr_trap_val (mtval src)
 
-    // ---- CSR sideband (M7): latched at the REQUEST cycle - the EXU may
+    // ---- CSR sideband: latched at the REQUEST cycle - the EXU may
     // assert the pipe_csr requests one cycle before instret (latch below) ----
     input  logic        csr_r_req_i,   // exu2csr_r_req
     input  logic        csr_w_req_i,   // exu2csr_w_req
@@ -272,7 +273,42 @@ module scr1_commit_probe
     end
   end
 
-  // CSR access latch (M7): the EXU->pipe_csr request fires 0..1 cycles BEFORE
+  // MPRF writeback latch: a CSR access updating mstatus.MIE or writing mie
+  // stalls the EXU CSR FSM one cycle (SCR1_CSR_INIT -> RDY, scr1_pipe_exu.sv;
+  // csr2exu_mstatus_mie_up = csr_mstatus_upd | csr_mie_upd | e_mret), and
+  // exu2mprf_w_req is gated by csr_access_init - the write pulse (with the
+  // correct rd_data = pre-write CSR value) fires ONE CYCLE BEFORE retire,
+  // while at retire the wdata bus already carries the post-write value.
+  // Latch the first pulse and merge it at retire - the exact mechanism of
+  // the CSR access latch below (the EXU holds one instruction until retire,
+  // trap commits discard the latch: an illegal access traps WITHOUT the
+  // writeback). Architecturally the regfile write itself is correct - this
+  // only realigns the OBSERVATION for the commit record.
+  logic       mprf_acc_v;
+  logic       mprf_acc_wr;
+  reg_idx_t   mprf_acc_addr;
+  xlen_word_t mprf_acc_data;
+
+  always_ff @(negedge rst_n, posedge clk) begin
+    if (~rst_n) begin
+      mprf_acc_v <= 1'b0;
+    end else if (retire_i || exc_i || irq_i) begin
+      mprf_acc_v <= 1'b0;  // consumed by this commit (live mux below)
+    end else if (rd_wr_i && !mprf_acc_v) begin
+      mprf_acc_v    <= 1'b1;
+      mprf_acc_wr   <= rd_wr_i;
+      mprf_acc_addr <= rd_addr_i;
+      mprf_acc_data <= rd_data_i;
+    end
+  end
+
+  // emitted writeback: the latch when valid (stalled CSR access), else the
+  // live signals (writeback and retire in the same cycle - the usual case)
+  wire             rd_em_wr   = mprf_acc_v ? mprf_acc_wr   : rd_wr_i;
+  wire reg_idx_t   rd_em_addr = mprf_acc_v ? mprf_acc_addr : rd_addr_i;
+  wire xlen_word_t rd_em_data = mprf_acc_v ? mprf_acc_data : rd_data_i;
+
+  // CSR access latch: the EXU->pipe_csr request fires 0..1 cycles BEFORE
   // instret - an access updating mstatus.MIE/mie stalls the EXU CSR FSM one
   // cycle (SCR1_CSR_INIT -> RDY, scr1_pipe_exu.sv), so at retire w_req is
   // already deasserted and csr2exu_r_data holds the POST-write value. The
@@ -410,9 +446,9 @@ module scr1_commit_probe
         commit_pc_o     <= retire_pc_i;
         commit_instr_o  <= ret_instr;
         commit_trap_instr_o <= TRAP_INSTR_MARKER;
-        commit_rd_wr_o  <= rd_wr_i && (rd_addr_i != '0);
-        commit_rd_addr_o<= rd_addr_i;
-        commit_rd_data_o<= rd_data_i;
+        commit_rd_wr_o  <= rd_em_wr && (rd_em_addr != '0);
+        commit_rd_addr_o<= rd_em_addr;
+        commit_rd_data_o<= rd_em_data;
         commit_mem_we_o <= ret_is_mem && lsu_head_valid && lsu_head_we;
         commit_mem_addr_o_valid <= ret_is_mem && lsu_head_valid;
         commit_mem_addr_o       <= lsu_head_addr;

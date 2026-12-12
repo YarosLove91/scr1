@@ -1,12 +1,13 @@
 // ============================================================
 // File    : scr1_cosim_monitor.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Cosim agent monitor (donor: ibex rvfi_monitor). Samples the
-// bound commit interface (scr1_commit_if mon_cb, race-free #1step)
-// and publishes EVERY retire UNFILTERED for the lockstep engine;
-// scr1_csr_monitor narrows the same bus to CSR events. Read-only.
+// Cosim agent monitor (donor: ibex rvfi_monitor):
+// - samples the bound commit interface (scr1_commit_if mon_cb, #1step)
+// - publishes EVERY retire UNFILTERED for the lockstep engine
+// - read-only; scr1_csr_monitor narrows the same bus to CSR events
 // ============================================================
   class scr1_cosim_monitor extends uvm_monitor;
     `uvm_component_utils(scr1_cosim_monitor)

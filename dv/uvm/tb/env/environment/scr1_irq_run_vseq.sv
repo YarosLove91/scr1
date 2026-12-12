@@ -1,19 +1,19 @@
 // ============================================================
 // File    : scr1_irq_run_vseq.sv
 // Author  : M.Yaroslove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// IRQ-agent virtual sequence ("program run + IRQ stimulus"):
-// forks scr1_run_prog_seq on the agent sequencer against the IRQ
-// stimulus sequences on v_sqr.irq_sqr (ibex irq_agent pattern).
-// The stimulus lives in the agent sequences: scr1_irq_single_seq
-// (single ext+soft pulse, +IRQ_*) or scr1_irq_random_seq
-// (deterministic LCG multi-pulse schedule). Timing is relative to
-// the core clk/reset observed on irq_vif; with NUM_RUNS > 1 the
-// stimulus re-executes for EVERY run (aligned to each reset
-// release, random re-seeds with seed+run_index). Requires
-// MEM_AGENT=1. No Spike lockstep: the 2B reference models no IRQ
-// devices. Details: dv/uvm/README.md (milestone 6).
+// IRQ-agent virtual sequence ("program run + IRQ stimulus"): forks
+// scr1_run_prog_seq on the agent sequencer against the IRQ stimulus
+// sequences on v_sqr.irq_sqr (ibex irq_agent pattern). Stimulus:
+// - scr1_irq_single_seq: single ext+soft pulse (+IRQ_*)
+// - scr1_irq_random_seq: deterministic LCG multi-pulse schedule
+// Timing is relative to the core clk/reset observed on irq_vif; with
+// NUM_RUNS > 1 the stimulus re-executes for EVERY run (aligned to each
+// reset release, random re-seeds with seed+run_index). Requires
+// MEM_AGENT=1. No Spike lockstep: the Spike reference models no IRQ
+// devices.
 // ============================================================
   class scr1_irq_run_vseq extends scr1_base_vseq;
     `uvm_object_utils(scr1_irq_run_vseq)

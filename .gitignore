@@ -1,3 +1,40 @@
+# Build artifacts (build dirs at any level)
 build/**
 sim/tests/benchmarks/coremark/src/**
+
+# Vendored UVM library checkout (also covered by dv/uvm/.gitignore;
+# root entry kept for tools that read only the root file)
 dv/uvm/uvm-verilator
+
+# Python caches (dv/uvm/tools/*, dv/fuzz scripts)
+__pycache__/
+*.pyc
+
+# Agent/editor local state - tracked here (not just .git/info/exclude)
+# so the ignores travel with clones/bundles to other machines
+.kilo/
+.kilocode/
+
+# Native test builds (sim/tests): generated linker scripts/args, ELF,
+# disassembly/log artifacts and per-test out/ dirs. Hand-written linker
+# scripts (sim/tests/common/link*.ld) are tracked, so unaffected.
+sim/tests/**/*.elf
+sim/tests/**/*.ld
+sim/tests/**/*.ldargs
+sim/tests/**/*.dis
+sim/tests/**/*.o
+sim/tests/**/*.log
+sim/tests/**/out/
+
+# WIP C++ benches (sim/tb_cpp_*): build artifacts only - the .cpp/.h
+# sources deliberately stay visible in status (foreign WIP, do not hide)
+sim/tb_cpp_*/verilated/
+sim/tb_cpp_*/obj/
+sim/tb_cpp_*/build/
+sim/tb_cpp_*/*.log
+sim/tb_cpp_*/*.o
+sim/tb_cpp_*/*.d
+sim/tb_cpp_*/*.a
+
+# Deliberately untracked working doc (wanted-16, "вернуться позже")
+docs/LOG_STRATEGY_COMPARISON.md

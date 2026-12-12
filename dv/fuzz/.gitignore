@@ -1,5 +1,7 @@
 # Generated programs / intermediate artifacts
 work/
+# Agent work pools (work_<name>/ - never touch, never track)
+work_*/
 # Local python venv (make venv)
 .venv/
 # Python caches

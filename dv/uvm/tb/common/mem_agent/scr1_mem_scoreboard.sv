@@ -1,19 +1,20 @@
 // ============================================================
 // File    : scr1_mem_scoreboard.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// Memory-agent scoreboard: passive uvm_subscriber on the monitor
-// ap (one scr1_mem_txn per completed AHB transfer). Conservative
+// Memory-agent scoreboard: passive uvm_subscriber on the monitor ap
+// (one scr1_mem_txn per completed AHB transfer). Conservative
 // PROTOCOL checks (doubtful = WARNING, clear violation = ERROR;
-// every ERROR cross-referenced against the model/injection state)
-// + traffic counters, SUMMARY in report_phase:
-//   1. hresp ERROR legitimacy: iff WIN_UNMAPPED (stage-B
-//      deviation) or a recorded injection (plusarg/sequence);
-//   2. no transactions during reset (monitor gates; re-checked
-//      here as a monitor-regression guard);
-//   3. hsize sanity (WARNING; phase ordering is inherent - one
-//      item per completed transfer).
+// every ERROR cross-referenced against the model/injection state) +
+// traffic counters, SUMMARY in report_phase:
+// - hresp ERROR legitimacy: iff WIN_UNMAPPED (deviation) or a
+//   recorded injection (plusarg/sequence)
+// - no transactions during reset (monitor gates; re-checked here as a
+//   monitor-regression guard)
+// - hsize sanity (WARNING; phase ordering is inherent - one item per
+//   completed transfer)
 // Deeper data-integrity (wdata vs model) is left to the future
 // DRVFuzz store-stream comparison.
 // ============================================================
@@ -75,7 +76,7 @@
         win  = (g_mem_model != null) ? g_mem_model.decode(t.addr)
                                      : scr1_mem_model::WIN_UNMAPPED;
         if (win == scr1_mem_model::WIN_UNMAPPED) begin
-          n_err_unmapped++;   // stage-B unmapped-window deviation: expected
+          n_err_unmapped++;   // unmapped-window deviation: expected
         end else if ((g_mem_model != null) && g_mem_model.err_was_injected(wkey)) begin
           n_err_injected++;   // plusarg / sequence injection: expected
         end else begin

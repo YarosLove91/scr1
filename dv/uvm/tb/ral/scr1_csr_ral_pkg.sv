@@ -1,21 +1,23 @@
 // ============================================================
 // File    : scr1_csr_ral_pkg.sv
 // Author  : M.YarosLove <yoruk91@gmail.com>
-// Project : UVM verification environment for the SCR1 core (Verilator)
+// Project : UVM verification environment for the SCR1 core
+//           (Verilator-optimized, for the DiveFuzz and DRVFuzz fuzzers)
 // ------------------------------------------------------------
-// CSR RAL package (milestone 3): uvm_reg model of the SCR1 M-mode
-// CSR subset (rv_csr_uvm_ral_unloader style, RV32; map per
+// CSR RAL package: uvm_reg model of the SCR1 M-mode CSR subset
+// (rv_csr_uvm_ral_unloader style, RV32; map per
 // src/includes/scr1_csr.svh): Sm 300/301/304/305/340..344/7E0/
 // F11..F14 + counters B00/B02/B80/B82.
-// Access model (RAL-1 + M7): LIVE frontdoor-style predict -
-// scr1_csr_scoreboard decodes every retiring CSR access, computes
-// the golden value (RISC-V csrrw/s/c semantics + SCR1 WARL
-// legalizers) and predicts it into the mirror; the exit snapshot
-// is then COMPARED against the live-built mirror. Trap/mret
-// hardware updates bypass the instruction stream - the mirror
-// re-syncs from trap commit records. A bus-style adapter is not
-// applicable (a core's "front door" is its instruction stream).
-// Details: dv/uvm/README.md (milestones 3, 7).
+// Access model (RAL + live):
+// - LIVE frontdoor-style predict: scr1_csr_scoreboard decodes every
+//   retiring CSR access, computes the golden value (RISC-V
+//   csrrw/s/c semantics + SCR1 WARL legalizers) and predicts it
+//   into the mirror
+// - the exit snapshot is then COMPARED against the live-built mirror
+// - trap/mret hardware updates bypass the instruction stream - the
+//   mirror re-syncs from trap commit records
+// A bus-style adapter is not applicable (a core's "front door" is its
+// instruction stream).
 // ============================================================
 `ifndef SCR1_CSR_RAL_PKG_SV
 `define SCR1_CSR_RAL_PKG_SV

@@ -22,7 +22,7 @@ sim/tb_cpp_axi/      dut_access.h, axi.h, tb_axi_mem.*, testbench.*, makefile'ы
 export PATH=$PATH:~/Work/TOOLS/xpack-riscv-none-elf-gcc-15.2.0-1/bin
 
 # 2. Собрать тест hello (из корня репо)
-cd ~/Work/barnsley/scr1
+cd <repo-root>
 make hello CROSS_PREFIX=riscv-none-elf- BUS=AHB CFG=MAX
 # -> build/hello_AHB_MAX_imc_IPIC_1_TCM_1_VIRQ_1_TRACE_0/hello.elf
 # (каталог сборки зависит от цели: `make tests` -> build/tests_AHB_MAX_...)
@@ -83,7 +83,7 @@ make hello CROSS_PREFIX=riscv-none-elf-
 ## 2. Сборка тестбенча
 
 ```bash
-cd ~/Work/barnsley/scr1/sim/tb_cpp_ahb    # или .../tb_cpp_axi
+cd <repo-root>/sim/tb_cpp_ahb    # или .../tb_cpp_axi
 make build           # 3 стадии: verilate -> архивы модели -> build/test.x
 make clean
 ```

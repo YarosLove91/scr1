@@ -6,14 +6,19 @@ TOP            ?= scr1_top_axi
 OUTPUT_DIR     ?= verilated
 SRC_DIR        ?= ../../src
 SIM_CFG_DEF    ?= SCR1_CFG_RV32IMC_MAX
-SIM_TRACE_DEF  ?= SCR1_TRACE_LOG_DIS
+SIM_TRACE_DEF  ?= SCR1_TRACE_DISASM_DIS
 
 RTL_INCLUDE     = $(SRC_DIR)/includes
 
-# RTL file lists (same sources as the native flow minus the SV testbench)
+# RTL file lists (same sources as the native flow minus the SV testbench).
+# Trace modules (per-test-traces architecture): compiled but ifdef'd out
+# unless SCR1_TRACE_DISASM_EN / SCR1_TRACE_LOGGER_EN are defined; the
+# package must precede its users on the Verilator command line.
 RTL_LIST       := $(addprefix $(SRC_DIR)/,$(shell cat $(SRC_DIR)/core.files))
 RTL_LIST       += $(addprefix $(SRC_DIR)/,$(shell cat $(SRC_DIR)/axi_top.files))
-RTL_LIST       += $(SRC_DIR)/core/pipeline/scr1_tracelog.sv
+RTL_LIST       += $(SRC_DIR)/includes/scr1_trace_decoder_pkg.sv
+RTL_LIST       += $(SRC_DIR)/tb/scr1_trace_sim.sv
+RTL_LIST       += $(SRC_DIR)/tb/scr1_trace_logger.sv
 
 # Verilator options
 VERILATOR_OPTS ?= -Wno-fatal --no-timing --trace
